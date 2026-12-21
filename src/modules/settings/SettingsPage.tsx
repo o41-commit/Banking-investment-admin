@@ -99,7 +99,9 @@ export function SettingsPage() {
   const depositWallets = settings
     .map(walletFromSetting)
     .filter((item): item is DepositWallet => Boolean(item));
+  const referralRewardKey = "platform.referral.rewardAmount";
   const otherSettings = settings.filter((setting) => !String(setting.key ?? "").startsWith("platform.deposit."));
+  const deletableOtherSettings = otherSettings.filter((setting) => String(setting.key ?? "") !== referralRewardKey);
 
   useEffect(() => {
     Promise.all([adminApi.settings(), adminApi.me()])
@@ -165,6 +167,24 @@ export function SettingsPage() {
       await reloadSettings();
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "Unable to delete deposit wallet");
+    } finally {
+      setDeletingWalletKey(null);
+    }
+  }
+
+  async function deleteOtherSetting(setting: SettingRecord) {
+    const key = String(setting.key ?? "");
+    if (!key || key === referralRewardKey) return;
+    const confirmed = window.confirm(`Delete the setting "${key}"? This may affect the related platform configuration.`);
+    if (!confirmed) return;
+    setDeletingWalletKey(key);
+    setMessage(null);
+    try {
+      await adminApi.deleteSetting(key);
+      setMessage(`Setting "${key}" deleted.`);
+      await reloadSettings();
+    } catch (caught) {
+      setMessage(caught instanceof Error ? caught.message : "Unable to delete setting");
     } finally {
       setDeletingWalletKey(null);
     }
@@ -423,12 +443,29 @@ export function SettingsPage() {
               <h2 className="text-lg font-semibold text-ink">Other settings</h2>
             </div>
             <div className="divide-y divide-line">
-              {otherSettings.map((setting) => (
-                <div key={String(setting._id ?? setting.key)} className="grid gap-1 p-4">
-                  <p className="font-semibold text-ink">{String(setting.key)}</p>
-                  <p className="break-all text-sm text-slate-500">{setting.encrypted ? "Encrypted value" : displayValue(setting.value)}</p>
-                </div>
-              ))}
+              {otherSettings.map((setting) => {
+                const key = String(setting.key ?? "");
+                const isReferralReward = key === referralRewardKey;
+                return (
+                  <div key={String(setting._id ?? setting.key)} className="grid gap-3 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-ink">{key}</p>
+                      <p className="break-all text-sm text-slate-500">{setting.encrypted ? "Encrypted value" : displayValue(setting.value)}</p>
+                      {isReferralReward ? <p className="mt-1 text-xs font-medium text-brand">Protected setting · editable, but cannot be deleted</p> : null}
+                    </div>
+                    {!isReferralReward ? (
+                      <Button
+                        variant="danger"
+                        icon={<Trash2 size={16} />}
+                        onClick={() => void deleteOtherSetting(setting)}
+                        disabled={deletingWalletKey === key}
+                      >
+                        {deletingWalletKey === key ? "Deleting..." : "Delete"}
+                      </Button>
+                    ) : null}
+                  </div>
+                );
+              })}
               {otherSettings.length === 0 ? <p className="p-4 text-sm text-slate-500">No other settings saved yet.</p> : null}
             </div>
           </div>
