@@ -101,7 +101,6 @@ export function SettingsPage() {
     .filter((item): item is DepositWallet => Boolean(item));
   const referralRewardKey = "platform.referral.rewardAmount";
   const otherSettings = settings.filter((setting) => !String(setting.key ?? "").startsWith("platform.deposit."));
-  const deletableOtherSettings = otherSettings.filter((setting) => String(setting.key ?? "") !== referralRewardKey);
 
   useEffect(() => {
     Promise.all([adminApi.settings(), adminApi.me()])
