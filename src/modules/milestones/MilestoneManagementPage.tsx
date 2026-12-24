@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/Button";
 import { SectionHeader } from "@/shared/components/SectionHeader";
 import { Flag, Pencil, Power, Plus, Loader2 } from "lucide-react";
 
-type Milestone = { _id?: string; id?: string; name: string; description?: string; requiredTotalDeposit: number; withdrawalEligibilityPercent: number; sortOrder: number; enabled: boolean };
+type Milestone = { _id?: string; id?: string; name: string; description?: string; requiredTotalDeposit: number; withdrawalEligibilityPercent: number; sortOrder: number; enabled: boolean; createdAt?: string; updatedAt?: string };
 const blank = { name: "", description: "", requiredTotalDeposit: "", withdrawalEligibilityPercent: "0", sortOrder: "0", enabled: true };
 
 export function MilestoneManagementPage() {
