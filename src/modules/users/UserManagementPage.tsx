@@ -432,12 +432,21 @@ export function UserManagementPage() {
                     {viewUser.kycFiles?.length ? (
                       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         {viewUser.kycFiles.map((file, index) => (
-                          <a key={`${viewUser.id}-kyc-${index}`} href={file} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg border border-line bg-slate-50">
-                            <div className="grid aspect-[4/3] place-items-center bg-white">
-                              {isImageFile(file) ? <img src={file} alt={`KYC document ${index + 1}`} className="h-full w-full object-contain" /> : <FileText className="size-9 text-slate-400" />}
-                            </div>
-                            <span className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-slate-600"><span>Document {index + 1}</span><ExternalLink size={14} /></span>
-                          </a>
+                          <div key={`${viewUser.id}-kyc-${index}`} className="overflow-hidden rounded-lg border border-line bg-white">
+                            {isImageFile(file) ? (
+                              <img
+                                src={file}
+                                alt={`KYC document ${index + 1}`}
+                                className="max-h-[420px] w-full object-contain"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <div className="flex min-h-40 flex-col items-center justify-center gap-2 bg-slate-50 p-4 text-center text-slate-500">
+                                <FileText className="size-9" />
+                                <span className="text-xs font-medium">Image preview unavailable</span>
+                              </div>
+                            )}
+                          </div>
                         ))}
                       </div>
                     ) : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">No KYC documents are attached.</p>}
