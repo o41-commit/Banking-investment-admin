@@ -51,7 +51,7 @@ export function MilestoneManagementPage() {
   }
 
   return <div className="space-y-6">
-    <SectionHeader title="Milestone Management" description="Set deposit progression levels and verified-profit withdrawal eligibility." />
+    <SectionHeader title="Milestone Management" eyebrow="Programme configuration" />
     {error ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
     {notice ? <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p> : null}
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
