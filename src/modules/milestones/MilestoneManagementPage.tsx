@@ -63,6 +63,20 @@ export function MilestoneManagementPage() {
           <div className="flex min-w-0 gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><Flag size={18}/></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-ink">{item.name}</h3><span className={item.enabled?"rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700":"rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500"}>{item.enabled?"Active":"Inactive"}</span></div><p className="mt-1 text-sm text-slate-500">{item.description||"No description."}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>Deposit target: {Number(item.requiredTotalDeposit).toLocaleString()} BTC</span><span>Profit eligibility: {item.withdrawalEligibilityPercent}%</span><span>Order: {item.sortOrder??index}</span></div></div></div>
           <div className="flex shrink-0 flex-wrap gap-2"><Button variant="secondary" onClick={()=>setSelected(selected===(item._id||item.id) ? null : (item._id||item.id||null))}>{selected===(item._id||item.id) ? "Hide details" : "View details"}</Button><Button variant="secondary" onClick={()=>edit(item)}><Pencil size={14}/> Edit</Button><Button variant="ghost" onClick={()=>void toggle(item)}><Power size={14}/>{item.enabled?"Deactivate":"Activate"}</Button></div>
         </article>)}</div>}
+        {selected ? (() => {
+          const detail = items.find((item) => (item._id || item.id) === selected);
+          if (!detail) return null;
+          return <div className="border-t border-line bg-slate-50/70 p-5">
+            <div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Milestone details</p><h3 className="mt-1 text-lg font-semibold text-ink">{detail.name}</h3></div><span className={detail.enabled ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700" : "rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"}>{detail.enabled ? "Active" : "Inactive"}</span></div>
+            <p className="max-w-3xl text-sm leading-6 text-slate-600">{detail.description || "No description has been added for this milestone."}</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Deposit requirement</p><p className="mt-1 text-lg font-bold text-ink">{Number(detail.requiredTotalDeposit).toLocaleString()} BTC</p></div>
+              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Profit withdrawal eligibility</p><p className="mt-1 text-lg font-bold text-ink">{detail.withdrawalEligibilityPercent}%</p></div>
+              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Display order</p><p className="mt-1 text-lg font-bold text-ink">{detail.sortOrder}</p></div>
+              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Visibility</p><p className="mt-1 text-lg font-bold text-ink">{detail.enabled ? "Visible to users" : "Hidden from users"}</p></div>
+            </div>
+          </div>;
+        })() : null}
       </section>
       <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
         <div className="mb-5 flex items-center gap-3"><div className="grid size-9 place-items-center rounded-lg bg-brand/10 text-brand"><Plus size={18}/></div><div><h2 className="font-semibold text-ink">{editing?"Edit milestone":"Create milestone"}</h2><p className="text-xs text-slate-500">Define the rules for this level.</p></div></div>
