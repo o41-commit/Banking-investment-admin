@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { SectionHeader } from "@/shared/components/SectionHeader";
-import { Flag, Pencil, Power, Plus, Loader2, Trash2, X } from "lucide-react";
+import { Modal } from "@/shared/components/Modal";
+import { Flag, Pencil, Power, Plus, Loader2, Trash2 } from "lucide-react";
 
 type Milestone = {
   _id?: string;
@@ -430,154 +431,67 @@ export function MilestoneManagementPage() {
       </div>
 
       {/* Details Modal with Full-Screen Backdrop Blur */}
-      {selectedDetail ? (
-        <div
-          className="fixed inset-0 z-[100] flex h-dvh w-screen items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setSelected(null);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="admin-milestone-title"
-            className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-white shadow-2xl sm:rounded-2xl"
-          >
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-slate-50 px-4 py-3.5 sm:px-5 sm:py-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                  <Flag size={18} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">
-                    Milestone details
-                  </p>
-                  <h3
-                    id="admin-milestone-title"
-                    className="truncate text-base font-bold text-ink sm:text-lg"
-                  >
-                    {selectedDetail.name}
-                  </h3>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close details"
-                onClick={() => setSelected(null)}
-                className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Programme configuration
-                </p>
-                <span
-                  className={
-                    selectedDetail.enabled
-                      ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
-                      : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
-                  }
-                >
-                  {selectedDetail.enabled ? "Active" : "Inactive"}
-                </span>
-              </div>
-
-              <p className="mt-3 break-words text-sm leading-7 text-slate-600">
-                {selectedDetail.description ||
-                  "No description has been added for this milestone."}
-              </p>
-
-              <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                <article className="rounded-xl border border-line bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Deposit requirement
-                  </p>
-                  <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">
-                    {Number(
-                      selectedDetail.requiredTotalDeposit,
-                    ).toLocaleString()}{" "}
-                    BTC
-                  </p>
-                  <span className="text-xs text-slate-500">Base threshold</span>
-                </article>
-                <article className="rounded-xl border border-line bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Profit withdrawal eligibility
-                  </p>
-                  <p className="mt-2 text-lg font-bold text-ink sm:text-xl">
-                    {selectedDetail.withdrawalEligibilityPercent}%
-                  </p>
-                  <span className="text-xs text-slate-500">
-                    Eligible profit percentage
-                  </span>
-                </article>
-                <article className="rounded-xl border border-line bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Display order
-                  </p>
-                  <p className="mt-2 text-lg font-bold text-ink sm:text-xl">
-                    {selectedDetail.sortOrder}
-                  </p>
-                </article>
-                <article className="rounded-xl border border-line bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Visibility
-                  </p>
-                  <p className="mt-2 text-base font-bold text-ink sm:text-lg">
-                    {selectedDetail.enabled
-                      ? "Visible to users"
-                      : "Hidden from users"}
-                  </p>
-                </article>
-                <article className="rounded-xl border border-line bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Created
-                  </p>
-                  <p className="mt-2 text-sm font-semibold text-ink">
-                    {selectedDetail.createdAt
-                      ? new Date(selectedDetail.createdAt).toLocaleString()
-                      : "Not available"}
-                  </p>
-                </article>
-                <article className="rounded-xl border border-line bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Last updated
-                  </p>
-                  <p className="mt-2 text-sm font-semibold text-ink">
-                    {selectedDetail.updatedAt
-                      ? new Date(selectedDetail.updatedAt).toLocaleString()
-                      : "Not available"}
-                  </p>
-                </article>
-              </div>
+      <Modal
+        open={Boolean(selectedDetail)}
+        title={selectedDetail?.name ?? "Milestone details"}
+        onClose={() => setSelected(null)}
+        className="max-w-2xl"
+      >
+        {selectedDetail ? (
+          <>
+            <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-brand">
+              <Flag size={15} /> Milestone details
             </div>
-
-            <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-slate-50 px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
-              <Button
-                variant="secondary"
-                className="w-full justify-center sm:w-auto"
-                onClick={() => setSelected(null)}
-              >
-                Close details
-              </Button>
-              <Button
-                className="w-full justify-center sm:w-auto"
-                onClick={() => {
-                  const detail = selectedDetail;
-                  setSelected(null);
-                  edit(detail);
-                }}
-              >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                Programme configuration
+              </p>
+              <span className={selectedDetail.enabled
+                ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
+                : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"}>
+                {selectedDetail.enabled ? "Active" : "Inactive"}
+              </span>
+            </div>
+            <p className="mt-3 break-words text-sm leading-7 text-slate-600">
+              {selectedDetail.description || "No description has been added for this milestone."}
+            </p>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Deposit requirement</p>
+                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.requiredTotalDeposit).toLocaleString()} BTC</p>
+                <span className="text-xs text-slate-500">Base threshold</span>
+              </article>
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Profit withdrawal eligibility</p>
+                <p className="mt-2 text-lg font-bold text-ink sm:text-xl">{selectedDetail.withdrawalEligibilityPercent}%</p>
+                <span className="text-xs text-slate-500">Eligible profit percentage</span>
+              </article>
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Display order</p>
+                <p className="mt-2 text-lg font-bold text-ink sm:text-xl">{selectedDetail.sortOrder}</p>
+              </article>
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Visibility</p>
+                <p className="mt-2 text-base font-bold text-ink sm:text-lg">{selectedDetail.enabled ? "Visible to users" : "Hidden from users"}</p>
+              </article>
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Created</p>
+                <p className="mt-2 text-sm font-semibold text-ink">{selectedDetail.createdAt ? new Date(selectedDetail.createdAt).toLocaleString() : "Not available"}</p>
+              </article>
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last updated</p>
+                <p className="mt-2 text-sm font-semibold text-ink">{selectedDetail.updatedAt ? new Date(selectedDetail.updatedAt).toLocaleString() : "Not available"}</p>
+              </article>
+            </div>
+            <div className="mt-5 flex flex-col-reverse gap-2 border-t border-line pt-4 sm:flex-row sm:justify-end">
+              <Button variant="secondary" className="w-full justify-center sm:w-auto" onClick={() => setSelected(null)}>Close details</Button>
+              <Button className="w-full justify-center sm:w-auto" onClick={() => { const detail = selectedDetail; setSelected(null); edit(detail); }}>
                 <Pencil size={14} /> Edit milestone
               </Button>
-            </footer>
-          </section>
-        </div>
-      ) : null}
+            </div>
+          </>
+        ) : null}
+      </Modal>
     </div>
   );
 }
