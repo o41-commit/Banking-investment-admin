@@ -80,6 +80,9 @@ export const adminApi = {
   async openUserChat(userId: string) { const ticket = await request<Record<string, unknown>>(`/support/users/${userId}/chat`, { method: "POST", body: JSON.stringify({}) }); return mapTicket(ticket); },
   async securityEvents() { const result = await listRequest<Record<string, unknown>>("/admin/logs?limit=100"); return result.items.map(mapSecurityEvent); },
   broadcast(input: { title: string; message: string; audience: string; channels: string[] }) { return request<{ audience: string; delivered: number }>("/notifications/broadcast", { method: "POST", body: JSON.stringify(input) }); },
+  async milestones() { return request<Record<string, unknown>[]>("/milestones?includeDisabled=true"); },
+  createMilestone(input: Record<string, unknown>) { return request("/milestones", { method: "POST", body: JSON.stringify(input) }); },
+  updateMilestone(id: string, input: Record<string, unknown>) { return request(`/milestones/${id}`, { method: "PATCH", body: JSON.stringify(input) }); },
   async settings() { return request<Record<string, unknown>[]>("/settings"); },
   saveSetting(input: { key: string; value: unknown; encrypted?: boolean }) { return request("/settings", { method: "PUT", body: JSON.stringify(input) }); },
   deleteSetting(key: string) { return request(`/settings/${encodeURIComponent(key)}`, { method: "DELETE" }); }
