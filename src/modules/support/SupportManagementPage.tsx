@@ -29,7 +29,9 @@ export function SupportManagementPage() {
   const [selected, setSelected] = useState<SupportTicket | null>(null);
   const [message, setMessage] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
+
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const {
     connected,
@@ -75,6 +77,14 @@ export function SupportManagementPage() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [chatMessages.length, typingUser, selected?.id]);
 
+  // Auto-resize textarea as the admin types a paragraph
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [message]);
+
   const columns: Column<SupportTicket>[] = [
     { key: "id", header: "Ticket", sortable: true },
     { key: "subject", header: "Subject", sortable: true },
@@ -100,12 +110,26 @@ export function SupportManagementPage() {
     { key: "lastMessageAt", header: "Last message" },
   ];
 
-  function handleSendMessage(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function submitMessage() {
     if (!selected || !message.trim()) return;
     sendMessage(message.trim());
     setMessage("");
     setTyping(false);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+    }
+  }
+
+  function handleSendMessage(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    submitMessage();
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      submitMessage();
+    }
   }
 
   async function openUserChat(event: React.FormEvent<HTMLFormElement>) {
@@ -127,7 +151,7 @@ export function SupportManagementPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <SectionHeader
         eyebrow="Support management"
         title="All user chats and admin replies"
@@ -142,16 +166,17 @@ export function SupportManagementPage() {
         </div>
       ) : null}
 
+      {/* Responsive user selector bar */}
       <form
-        className="panel flex flex-col gap-3 rounded-2xl border border-line/80 p-4 shadow-xs sm:p-5 md:flex-row md:items-end"
+        className="panel flex flex-col gap-3 rounded-2xl border border-line/80 bg-white/90 p-3.5 shadow-xs sm:p-5 md:flex-row md:items-end"
         onSubmit={openUserChat}
       >
         <label className="min-w-0 flex-1">
-          <span className="label mb-2 block text-xs font-semibold tracking-wide uppercase">
+          <span className="label mb-1.5 block text-xs font-semibold tracking-wider text-slate-500 uppercase sm:mb-2">
             Start or open chat with user
           </span>
           <select
-            className="input w-full rounded-xl border-line bg-white/90 transition focus:ring-2 focus:ring-brand/20"
+            className="input h-11 w-full rounded-xl border-line bg-slate-50/60 px-3 text-sm transition focus:bg-white focus:ring-2 focus:ring-brand/20 sm:px-3.5"
             value={selectedUserId}
             onChange={(event) => setSelectedUserId(event.target.value)}
           >
@@ -166,46 +191,56 @@ export function SupportManagementPage() {
           type="submit"
           icon={<UserRoundPlus size={17} />}
           disabled={!selectedUserId}
-          className="shrink-0 rounded-xl"
+          className="h-11 w-full shrink-0 justify-center rounded-xl px-5 md:w-auto"
         >
           Open user chat
         </Button>
       </form>
 
-      <section className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_430px]">
-        <div className="panel min-w-0 overflow-hidden rounded-2xl border border-line/80 shadow-xs">
-          <DataTable
-            rows={tickets}
-            columns={columns}
-            searchPlaceholder="Search tickets, users, status, priority"
-            rowActions={(row) => {
-              const isSelected = selected?.id === row.id;
-              return (
-                <Button
-                  variant={isSelected ? "secondary" : "ghost"}
-                  className="size-9 rounded-lg p-0"
-                  aria-label="Open live chat"
-                  onClick={() => setSelected(row)}
-                >
-                  <MessageSquareReply size={16} />
-                </Button>
-              );
-            }}
-          />
+      {/* Stacks cleanly on mobile/tablet; 2-column split on xl desktops */}
+      <section className="grid items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
+        {/* Table panel with horizontal scroll protection on narrow screens */}
+        <div className="panel min-w-0 overflow-hidden rounded-2xl border border-line/80 bg-white shadow-xs">
+          <div className="w-full overflow-x-auto">
+            <div className="min-w-[640px]">
+              <DataTable
+                rows={tickets}
+                columns={columns}
+                searchPlaceholder="Search tickets, users, status, priority"
+                rowActions={(row) => {
+                  const isSelected = selected?.id === row.id;
+                  return (
+                    <Button
+                      variant={isSelected ? "secondary" : "ghost"}
+                      className="size-9 rounded-lg p-0"
+                      aria-label="Open live chat"
+                      onClick={() => setSelected(row)}
+                    >
+                      <MessageSquareReply size={16} />
+                    </Button>
+                  );
+                }}
+              />
+            </div>
+          </div>
         </div>
 
-        {/* Fixed-height chat shell so messages scroll inside the message list */}
-        <aside className="panel flex h-[640px] max-h-[78dvh] min-h-0 flex-col overflow-hidden rounded-2xl border border-line/80 shadow-sm">
-          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-line bg-white/80 px-5 py-4 backdrop-blur-xs">
+        {/* Full-width on mobile/tablet, sticky fixed-width sidebar on xl */}
+        <aside className="panel flex h-[70dvh] max-h-[680px] min-h-[420px] w-full flex-col overflow-hidden rounded-2xl border border-line/80 bg-white shadow-md sm:h-[640px] xl:sticky xl:top-6">
+          {/* Chat Header */}
+          <div className="flex shrink-0 items-start justify-between gap-2.5 border-b border-line bg-white/95 px-3.5 py-3 backdrop-blur-xs sm:gap-3 sm:px-5 sm:py-4">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                <Radio size={12} className={connected ? "text-emerald-500" : "text-amber-500"} />
+                <Radio
+                  size={12}
+                  className={connected ? "text-emerald-500" : "text-amber-500"}
+                />
                 <span>Live Socket.IO chat</span>
               </div>
-              <h2 className="mt-1 truncate text-base font-semibold tracking-tight text-ink">
+              <h2 className="mt-1 truncate text-sm font-semibold tracking-tight text-ink sm:text-base">
                 {selected?.subject ?? "No ticket selected"}
               </h2>
-              <p className="mt-1 truncate text-xs text-slate-500">
+              <p className="mt-0.5 truncate text-xs text-slate-500">
                 {selected?.id ? `#${selected.id}` : "No ticket"} ·{" "}
                 <span className="font-medium text-slate-600">
                   {joining
@@ -221,8 +256,8 @@ export function SupportManagementPage() {
             </StatusBadge>
           </div>
 
-          {/* Scrollable message list */}
-          <div className="min-h-0 flex-1 space-y-3.5 overflow-y-auto bg-slate-50/80 px-4 py-4">
+          {/* Scrollable Message List */}
+          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-3 sm:space-y-3.5 sm:px-5 sm:py-4">
             {chatMessages.map((chat) => {
               const mine = chat.senderType === "admin";
               return (
@@ -231,14 +266,14 @@ export function SupportManagementPage() {
                   className={`flex ${mine ? "justify-end" : "justify-start"}`}
                 >
                   <div
-                    className={`max-w-[84%] rounded-2xl px-3.5 py-2.5 text-sm shadow-xs ${
+                    className={`max-w-[90%] rounded-2xl px-3.5 py-2.5 text-sm shadow-xs sm:max-w-[85%] sm:px-4 ${
                       mine
-                        ? "rounded-br-sm bg-ink text-white"
-                        : "rounded-bl-sm border border-line/80 bg-white text-slate-700"
+                        ? "rounded-br-xs bg-ink text-white"
+                        : "rounded-bl-xs border border-line/80 bg-white text-slate-700"
                     }`}
                   >
                     <div
-                      className={`flex items-center justify-between gap-3 text-[11px] font-medium ${
+                      className={`flex items-center justify-between gap-3 text-[11px] font-medium sm:gap-4 ${
                         mine ? "text-white/65" : "text-slate-400"
                       }`}
                     >
@@ -247,7 +282,7 @@ export function SupportManagementPage() {
                       </span>
                       <span className="shrink-0">{chat.createdAt}</span>
                     </div>
-                    <p className="mt-1 leading-relaxed break-words whitespace-pre-wrap">
+                    <p className="mt-1.5 leading-relaxed break-words whitespace-pre-wrap">
                       {chat.message}
                     </p>
                   </div>
@@ -256,15 +291,16 @@ export function SupportManagementPage() {
             })}
 
             {selected && chatMessages.length === 0 ? (
-              <div className="flex h-full items-center justify-center px-6 text-center">
+              <div className="flex h-full items-center justify-center px-4 text-center sm:px-6">
                 <p className="max-w-xs text-sm text-slate-500">
-                  No messages yet. Send the first admin reply to start the conversation.
+                  No messages yet. Send the first admin reply to start the
+                  conversation.
                 </p>
               </div>
             ) : null}
 
             {!selected ? (
-              <div className="flex h-full items-center justify-center px-6 text-center">
+              <div className="flex h-full items-center justify-center px-4 text-center sm:px-6">
                 <p className="max-w-xs text-sm text-slate-500">
                   Select a ticket from the table or open a user chat to begin.
                 </p>
@@ -290,31 +326,39 @@ export function SupportManagementPage() {
             <div ref={messagesEndRef} />
           </div>
 
+          {/* Multi-line Auto-expanding Composer */}
           <form
             onSubmit={handleSendMessage}
-            className="flex shrink-0 items-center gap-2 border-t border-line bg-white px-4 py-3"
+            className="shrink-0 border-t border-line bg-white px-3 py-2.5 sm:px-4 sm:py-3"
           >
-            <input
-              className="input h-10 min-w-0 flex-1 rounded-xl border-line bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:ring-2 focus:ring-brand/20"
-              value={message}
-              onChange={(event) => {
-                setMessage(event.target.value);
-                setTyping(Boolean(event.target.value));
-              }}
-              onBlur={() => setTyping(false)}
-              placeholder={
-                selected ? "Write a reply to user..." : "Select a chat first"
-              }
-              disabled={!selected}
-            />
-            <Button
-              type="submit"
-              className="h-10 shrink-0 rounded-xl px-3.5"
-              aria-label="Send live support message"
-              disabled={!selected || !message.trim()}
-            >
-              <SendHorizontal size={16} />
-            </Button>
+            <div className="flex items-end gap-2 rounded-2xl border border-line bg-slate-50/70 p-1.5 transition focus-within:border-brand/40 focus-within:bg-white focus-within:ring-2 focus-within:ring-brand/15">
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                className="max-h-40 min-h-[38px] min-w-0 flex-1 resize-none overflow-y-auto bg-transparent px-2.5 py-2 text-sm leading-relaxed text-ink placeholder:text-slate-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                value={message}
+                onChange={(event) => {
+                  setMessage(event.target.value);
+                  setTyping(Boolean(event.target.value));
+                }}
+                onKeyDown={handleKeyDown}
+                onBlur={() => setTyping(false)}
+                placeholder={
+                  selected
+                    ? "Write a reply... (Shift + Enter for new line)"
+                    : "Select a chat first"
+                }
+                disabled={!selected}
+              />
+              <Button
+                type="submit"
+                className="size-9 shrink-0 rounded-xl p-0"
+                aria-label="Send live support message"
+                disabled={!selected || !message.trim()}
+              >
+                <SendHorizontal size={16} />
+              </Button>
+            </div>
           </form>
         </aside>
       </section>

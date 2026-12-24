@@ -1,0 +1,11 @@
+{
+  "version": 4,
+  "routes": {},
+  "dynamicRoutes": {},
+  "notFoundRoutes": [],
+  "preview": {
+    "previewModeId": "920601d093980ffa21633f4a9b1bda46",
+    "previewModeSigningKey": "a56c0076e50905b5ebb6bf1ba93356f0ce0dfc3fa2c2ebe1565b7b191be1d8a5",
+    "previewModeEncryptionKey": "f5d2b73be07f45630cdae4ad36357aa22174994f0e29171453886d96ea398616"
+  }
+}
