@@ -84,6 +84,7 @@ export const adminApi = {
   async milestones() { return request<Record<string, unknown>[]>("/milestones?includeDisabled=true"); },
   createMilestone(input: Record<string, unknown>) { return request("/milestones", { method: "POST", body: JSON.stringify(input) }); },
   updateMilestone(id: string, input: Record<string, unknown>) { return request(`/milestones/${id}`, { method: "PATCH", body: JSON.stringify(input) }); },
+  deleteMilestone(id: string) { return request(`/milestones/${id}`, { method: "DELETE" }); },
   async settings() { return request<Record<string, unknown>[]>("/settings"); },
   saveSetting(input: { key: string; value: unknown; encrypted?: boolean }) { return request("/settings", { method: "PUT", body: JSON.stringify(input) }); },
   deleteSetting(key: string) { return request(`/settings/${encodeURIComponent(key)}`, { method: "DELETE" }); }
