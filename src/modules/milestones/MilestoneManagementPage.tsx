@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { SectionHeader } from "@/shared/components/SectionHeader";
-import { Flag, Pencil, Power, Plus, Loader2 } from "lucide-react";
+import { Flag, Pencil, Power, Plus, Loader2, X } from "lucide-react";
 
 type Milestone = { _id?: string; id?: string; name: string; description?: string; requiredTotalDeposit: number; withdrawalEligibilityPercent: number; sortOrder: number; enabled: boolean; createdAt?: string; updatedAt?: string };
 const blank = { name: "", description: "", requiredTotalDeposit: "", withdrawalEligibilityPercent: "0", sortOrder: "0", enabled: true };
@@ -66,18 +66,26 @@ export function MilestoneManagementPage() {
         {selected ? (() => {
           const detail = items.find((item) => (item._id || item.id) === selected);
           if (!detail) return null;
-          return <div className="border-t border-line bg-slate-50/70 p-5">
-            <div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-wider text-brand">Milestone details</p><h3 className="mt-1 text-lg font-semibold text-ink">{detail.name}</h3></div><span className={detail.enabled ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700" : "rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-600"}>{detail.enabled ? "Active" : "Inactive"}</span></div>
-            <p className="max-w-3xl text-sm leading-6 text-slate-600">{detail.description || "No description has been added for this milestone."}</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Deposit requirement</p><p className="mt-1 text-lg font-bold text-ink">{Number(detail.requiredTotalDeposit).toLocaleString()} BTC</p></div>
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Profit withdrawal eligibility</p><p className="mt-1 text-lg font-bold text-ink">{detail.withdrawalEligibilityPercent}%</p></div>
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Display order</p><p className="mt-1 text-lg font-bold text-ink">{detail.sortOrder}</p></div>
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Visibility</p><p className="mt-1 text-lg font-bold text-ink">{detail.enabled ? "Visible to users" : "Hidden from users"}</p></div>
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Threshold currency</p><p className="mt-1 text-lg font-bold text-ink">BTC base value</p></div>
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Created</p><p className="mt-1 text-sm font-bold text-ink">{detail.createdAt ? new Date(detail.createdAt).toLocaleString() : "Not available"}</p></div>
-              <div className="rounded-lg border border-line bg-white p-3"><p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Last updated</p><p className="mt-1 text-sm font-bold text-ink">{detail.updatedAt ? new Date(detail.updatedAt).toLocaleString() : "Not available"}</p></div>
-            </div>
+          return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSelected(null);}}>
+            <section role="dialog" aria-modal="true" aria-labelledby="admin-milestone-title" className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+              <header className="flex items-center justify-between gap-3 border-b border-line bg-slate-50 px-5 py-4">
+                <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><Flag size={18}/></span><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">Milestone details</p><h3 id="admin-milestone-title" className="truncate text-lg font-bold text-ink">{detail.name}</h3></div></div>
+                <button type="button" aria-label="Close details" onClick={()=>setSelected(null)} className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-slate-500 hover:bg-slate-100"><X size={18}/></button>
+              </header>
+              <div className="overflow-y-auto p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Programme configuration</p><span className={detail.enabled?"rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700":"rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"}>{detail.enabled?"Active":"Inactive"}</span></div>
+                <p className="mt-3 text-sm leading-7 text-slate-600">{detail.description||"No description has been added for this milestone."}</p>
+                <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Deposit requirement</p><p className="mt-2 text-xl font-bold text-ink">{Number(detail.requiredTotalDeposit).toLocaleString()} BTC</p><span className="text-xs text-slate-500">Base threshold</span></article>
+                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Profit withdrawal eligibility</p><p className="mt-2 text-xl font-bold text-ink">{detail.withdrawalEligibilityPercent}%</p><span className="text-xs text-slate-500">Eligible profit percentage</span></article>
+                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Display order</p><p className="mt-2 text-xl font-bold text-ink">{detail.sortOrder}</p></article>
+                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Visibility</p><p className="mt-2 text-xl font-bold text-ink">{detail.enabled?"Visible to users":"Hidden from users"}</p></article>
+                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Created</p><p className="mt-2 text-sm font-semibold text-ink">{detail.createdAt?new Date(detail.createdAt).toLocaleString():"Not available"}</p></article>
+                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last updated</p><p className="mt-2 text-sm font-semibold text-ink">{detail.updatedAt?new Date(detail.updatedAt).toLocaleString():"Not available"}</p></article>
+                </div>
+              </div>
+              <footer className="flex justify-end gap-2 border-t border-line bg-slate-50 px-5 py-3"><Button variant="secondary" onClick={()=>setSelected(null)}>Close details</Button><Button onClick={()=>{setSelected(null);edit(detail);}}><Pencil size={14}/> Edit milestone</Button></footer>
+            </section>
           </div>;
         })() : null}
       </section>
