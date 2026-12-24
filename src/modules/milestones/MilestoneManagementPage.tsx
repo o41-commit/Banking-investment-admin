@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { SectionHeader } from "@/shared/components/SectionHeader";
-import { Flag, Pencil, Power, Plus, Loader2, X } from "lucide-react";
+import { Flag, Pencil, Power, Plus, Loader2, Trash2, X } from "lucide-react";
 
 type Milestone = {
   _id?: string;
@@ -35,6 +35,7 @@ export function MilestoneManagementPage() {
   const [selected, setSelected] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -113,6 +114,30 @@ export function MilestoneManagementPage() {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not update milestone.");
+    }
+  }
+
+  async function remove(item: Milestone) {
+    const id = item._id || item.id;
+    if (!id || deleting) return;
+    const confirmed = window.confirm(
+      `Delete "${item.name}" permanently? This action cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    setDeleting(id);
+    setError("");
+    setNotice("");
+    try {
+      await adminApi.deleteMilestone(id);
+      if (selected === id) setSelected(null);
+      if (editing === id) reset();
+      setNotice(`"${item.name}" was deleted.`);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not delete milestone.");
+    } finally {
+      setDeleting(null);
     }
   }
 
@@ -249,6 +274,19 @@ export function MilestoneManagementPage() {
                         >
                           <Power size={14} />{" "}
                           {item.enabled ? "Deactivate" : "Activate"}
+                        </Button>
+                        <Button
+                          variant="danger"
+                          className="flex-1 justify-center sm:flex-none"
+                          disabled={!id || deleting === id}
+                          onClick={() => void remove(item)}
+                        >
+                          {deleting === id ? (
+                            <Loader2 size={14} className="animate-spin" />
+                          ) : (
+                            <Trash2 size={14} />
+                          )}
+                          {deleting === id ? "Deleting…" : "Delete"}
                         </Button>
                       </div>
                     </article>
