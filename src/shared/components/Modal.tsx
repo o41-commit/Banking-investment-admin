@@ -46,7 +46,7 @@ export function Modal({ open, title, children, className, onClose }: ModalProps)
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[1000] flex h-[100dvh] w-screen items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/55 p-3 backdrop-blur-md sm:p-5"
+          className="fixed inset-0 z-[9999] flex h-[100dvh] w-full items-center justify-center overflow-y-auto overscroll-contain bg-slate-950/60 p-3 backdrop-blur-md touch-pan-y sm:p-5"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -60,7 +60,7 @@ export function Modal({ open, title, children, className, onClose }: ModalProps)
             exit={{ opacity: 0, scale: 0.98, y: 8 }}
             transition={{ duration: 0.18, ease: "easeOut" }}
             className={cn(
-              "panel my-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl shadow-2xl sm:max-h-[calc(100dvh-2.5rem)]",
+              "panel my-auto box-border max-h-[calc(100dvh-1.5rem)] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl shadow-2xl sm:max-h-[calc(100dvh-2.5rem)]",
               className,
             )}
             role="dialog"
