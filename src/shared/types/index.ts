@@ -79,6 +79,11 @@ export type ManagedUser = {
   address?: string;
   sourceOfFunds?: string;
   dateOfBirth?: string;
+  kycFiles?: string[];
+  kycDocumentType?: string;
+  kycDocumentNumber?: string;
+  kycCountry?: string;
+  kycRejectionReason?: string;
   createdAt?: string;
 };
 
