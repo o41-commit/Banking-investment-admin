@@ -35,6 +35,7 @@ const navItems = [
   { href: "/users", label: "Users", icon: Users },
   { href: "/plans", label: "Investment Plans", icon: Layers3 },
   { href: "/milestones", label: "Milestone Management", icon: Layers3 },
+  { href: "/milestones", label: "Milestone Management", icon: Layers3 },
   { href: "/investments", label: "Investments", icon: ChartCandlestick },
   { href: "/deposits", label: "Deposits", icon: Wallet },
   { href: "/withdrawals", label: "Withdrawals", icon: HandCoins },
