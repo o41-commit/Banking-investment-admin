@@ -17,7 +17,19 @@ function getStoredSession() { if (typeof window === "undefined") return null; co
 function saveStoredSession(session: AdminSession) { window.localStorage.setItem(adminSessionKey, JSON.stringify(session)); window.dispatchEvent(new CustomEvent(adminSessionUpdatedEvent, { detail: session })); }
 function clearStoredSession() { if (typeof window === "undefined") return; window.localStorage.removeItem(adminSessionKey); window.dispatchEvent(new CustomEvent(adminSessionUpdatedEvent, { detail: null })); }
 function authHeader() { const session = getStoredSession(); return session?.accessToken ? { Authorization: `Bearer ${session.accessToken}` } : {}; }
-async function parseResponse<T>(response: Response, path = ""): Promise<T> { const payload = (await response.json().catch(() => null)) as ApiResponse<T> | null; if (!response.ok) throw new Error(apiErrorMessage(response, payload as ApiResponse<unknown> | null, path)); return ((payload?.data ?? payload) as T); }
+async function parseResponse<T>(response: Response, path = ""): Promise<T> {
+  const payload = (await response.json().catch(() => null)) as ApiResponse<T> | null;
+  // Some API errors (notably the 2FA-required challenge) use a 2xx status.
+  // Never treat an explicit success:false response as an authenticated session.
+  if (!response.ok || payload?.success === false) {
+    const message = payload?.message;
+    if (response.status === 202 && message?.toLowerCase().includes("two-factor authentication required")) {
+      throw new Error("Two-factor authentication is enabled for this admin account. Enter your 6-digit authenticator code and try again.");
+    }
+    throw new Error(apiErrorMessage(response, payload as ApiResponse<unknown> | null, path));
+  }
+  return ((payload?.data ?? payload) as T);
+}
 async function fetchApi(path: string, init?: RequestInit) { const headers = new Headers(init?.headers); headers.set("Content-Type", "application/json"); Object.entries(authHeader()).forEach(([key, value]) => headers.set(key, value)); return fetch(`${apiUrl}${path}`, { credentials: "include", ...init, headers }); }
 async function refreshAdminSession() { if (refreshPromise) return refreshPromise; refreshPromise = (async () => { const currentSession = getStoredSession(); if (!currentSession?.refreshToken) throw new Error("Admin session expired. Please sign in again."); const response = await fetch(`${apiUrl}/auth/refresh`, { method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ refreshToken: currentSession.refreshToken }) }); const tokens = await parseResponse<{ accessToken: string; refreshToken: string; sessionId?: string }>(response, "/auth/refresh"); const nextSession = { ...currentSession, id: tokens.sessionId ?? currentSession.id, accessToken: tokens.accessToken, refreshToken: tokens.refreshToken }; saveStoredSession(nextSession); return nextSession; })().finally(() => { refreshPromise = null; }); return refreshPromise; }
 async function request<T>(path: string, init?: RequestInit, retry = true): Promise<T> { let response: Response; try { response = await fetchApi(path, init); } catch { throw new Error(networkErrorMessage()); } const shouldRefresh = retry && response.status === 401 && !["/auth/admin/login", "/auth/login", "/auth/register", "/auth/refresh"].includes(path); if (shouldRefresh) { try { await refreshAdminSession(); } catch { clearStoredSession(); if (typeof window !== "undefined" && window.location.pathname !== "/login") window.location.assign("/login"); throw new Error("Admin session expired. Please sign in again."); } return request<T>(path, init, false); } return parseResponse<T>(response, path); }
