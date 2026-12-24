@@ -73,6 +73,13 @@ export type ManagedUser = {
   referrals: number;
   joinedAt: string;
   lastSeen: string;
+  phone?: string;
+  country?: string;
+  currency?: string;
+  address?: string;
+  sourceOfFunds?: string;
+  dateOfBirth?: string;
+  createdAt?: string;
 };
 
 export type KycReviewRecord = {
