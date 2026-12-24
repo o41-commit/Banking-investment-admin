@@ -13,6 +13,7 @@ export function MilestoneManagementPage() {
   const [items,setItems] = useState<Milestone[]>([]);
   const [form,setForm] = useState(blank);
   const [editing,setEditing] = useState<string|null>(null);
+  const [selected,setSelected] = useState<string|null>(null);
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const [error,setError] = useState("");
@@ -60,7 +61,7 @@ export function MilestoneManagementPage() {
         {loading ? <div className="flex items-center gap-2 p-8 text-sm text-slate-500"><Loader2 size={16} className="animate-spin"/> Loading milestones…</div> : items.length===0 ? <div className="p-10 text-center"><Flag className="mx-auto text-slate-300" size={28}/><p className="mt-3 font-semibold text-ink">No milestones yet</p><p className="mt-1 text-sm text-slate-500">Create your first milestone using the form.</p></div> :
         <div className="divide-y divide-line">{[...items].sort((a,b)=>a.sortOrder-b.sortOrder||a.requiredTotalDeposit-b.requiredTotalDeposit).map((item,index)=><article key={item._id||item.id||item.name} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><Flag size={18}/></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-ink">{item.name}</h3><span className={item.enabled?"rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700":"rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500"}>{item.enabled?"Active":"Inactive"}</span></div><p className="mt-1 text-sm text-slate-500">{item.description||"No description."}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>Deposit target: {Number(item.requiredTotalDeposit).toLocaleString()} BTC</span><span>Profit eligibility: {item.withdrawalEligibilityPercent}%</span><span>Order: {item.sortOrder??index}</span></div></div></div>
-          <div className="flex shrink-0 gap-2"><Button variant="secondary" onClick={()=>edit(item)}><Pencil size={14}/> Edit</Button><Button variant="ghost" onClick={()=>void toggle(item)}><Power size={14}/>{item.enabled?"Deactivate":"Activate"}</Button></div>
+          <div className="flex shrink-0 flex-wrap gap-2"><Button variant="secondary" onClick={()=>setSelected(selected===(item._id||item.id) ? null : (item._id||item.id||null))}>{selected===(item._id||item.id) ? "Hide details" : "View details"}</Button><Button variant="secondary" onClick={()=>edit(item)}><Pencil size={14}/> Edit</Button><Button variant="ghost" onClick={()=>void toggle(item)}><Power size={14}/>{item.enabled?"Deactivate":"Activate"}</Button></div>
         </article>)}</div>}
       </section>
       <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
