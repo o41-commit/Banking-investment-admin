@@ -110,6 +110,11 @@ export type InvestmentRecord = {
   user: string;
   userEmail: string;
   plan: string;
+  planDescription?: string;
+  durationDays?: number;
+  compounding: boolean;
+  fixedReturnAmount: number;
+  lastRoiAt?: string;
   amount: number;
   asset: "BTC";
   roiType: "daily" | "fixed";
