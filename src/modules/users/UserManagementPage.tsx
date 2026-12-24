@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Ban, CheckCircle2, Edit3, ExternalLink, FileText, KeyRound, RefreshCw, ShieldCheck, Trash2, WalletCards } from "lucide-react";
+import { Ban, CheckCircle2, Edit3, ExternalLink, FileText, KeyRound, RefreshCw, ShieldCheck, Trash2, WalletCards, Eye, UserRound, CalendarDays, Mail, Phone, MapPin } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { DataTable, type Column } from "@/shared/components/DataTable";
@@ -28,7 +28,7 @@ const kycTone: Record<KycStatus, StatusTone> = {
 export function UserManagementPage() {
   const [rows, setRows] = useState<ManagedUser[]>([]);
   const [kycRows, setKycRows] = useState<KycReviewRecord[]>([]);
-  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
+  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);\n  const [viewUser, setViewUser] = useState<ManagedUser | null>(null);
   const [kycQueueOpen, setKycQueueOpen] = useState(false);
   const [balance, setBalance] = useState("");
   const [statusFilter, setStatusFilter] = useState<UserStatus | "all">("all");
@@ -227,6 +227,38 @@ export function UserManagementPage() {
           </div>
         )}
       />
+
+      <Modal open={Boolean(viewUser)} title={viewUser ? `${viewUser.name} — User details` : "User details"} className="max-w-3xl" onClose={() => setViewUser(null)}>
+        {viewUser ? (
+          <div className="space-y-5">
+            <div className="flex flex-col gap-4 rounded-xl border border-line bg-slate-50 p-4 sm:flex-row sm:items-center">
+              <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><UserRound size={25}/></div>
+              <div className="min-w-0 flex-1"><h3 className="text-lg font-bold text-ink">{viewUser.name}</h3><p className="break-all text-sm text-slate-500">{viewUser.email}</p><div className="mt-2 flex flex-wrap gap-2"><StatusBadge tone={userStatusTone[viewUser.status]}>{viewUser.status}</StatusBadge><StatusBadge tone={kycTone[viewUser.kyc]}>KYC: {viewUser.kyc.replace("_"," ")}</StatusBadge></div></div>
+              <div className="text-left sm:text-right"><p className="text-xs text-slate-500">User ID</p><p className="max-w-48 break-all text-xs font-semibold text-ink">{viewUser.id}</p></div>
+            </div>
+            <section><h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Personal information</h4><div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ["Phone number", viewUser.phone || "Not provided"],
+                ["Date of birth", viewUser.dateOfBirth ? new Date(viewUser.dateOfBirth).toLocaleDateString() : "Not provided"],
+                ["Country", viewUser.country || "Not provided"],
+                ["Address", viewUser.address || "Not provided"],
+                ["Source of funds", viewUser.sourceOfFunds || "Not provided"],
+                ["Preferred currency", viewUser.currency || "Not provided"]
+              ].map(([label,value]) => <div key={label} className="rounded-xl border border-line p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-semibold text-ink">{value}</p></div>)}
+            </div></section>
+            <section><h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Account overview</h4><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                ["Wallet balance", formatCurrency(viewUser.balance)],
+                ["Total invested", formatCurrency(viewUser.invested)],
+                ["Referrals", String(viewUser.referrals)],
+                ["Account status", viewUser.status]
+              ].map(([label,value]) => <div key={label} className="rounded-xl border border-line bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p><p className="mt-1 break-words text-sm font-bold capitalize text-ink">{value}</p></div>)}
+            </div></section>
+            <section className="grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-line p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Joined</p><p className="mt-1 text-sm font-semibold text-ink">{viewUser.joinedAt}</p></div><div className="rounded-xl border border-line p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last seen</p><p className="mt-1 text-sm font-semibold text-ink">{viewUser.lastSeen}</p></div></section>
+            <div className="flex justify-end border-t border-line pt-4"><Button variant="secondary" onClick={() => setViewUser(null)}>Close</Button></div>
+          </div>
+        ) : null}
+      </Modal>
 
       <Modal open={Boolean(selectedUser)} title={selectedUser ? `Manage ${selectedUser.name}` : "Manage user"} onClose={() => setSelectedUser(null)}>
         <div className="space-y-4">
