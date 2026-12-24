@@ -407,6 +407,45 @@ export function UserManagementPage() {
               </div>
             </div>
 
+            <section className="rounded-xl border border-line p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">KYC verification</h4>
+                  <p className="mt-1 text-xs text-slate-500">Identity verification status and submitted documents</p>
+                </div>
+                <StatusBadge tone={kycTone[viewUser.kyc] ?? "neutral"}>
+                  {viewUser.kyc === "not_submitted" ? "Not submitted" : viewUser.kyc.charAt(0).toUpperCase() + viewUser.kyc.slice(1)}
+                </StatusBadge>
+              </div>
+              {viewUser.kyc === "not_submitted" ? (
+                <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">This user has not submitted KYC documents.</p>
+              ) : (
+                <>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Document type</p><p className="mt-1 break-words text-sm font-semibold text-ink">{viewUser.kycDocumentType || "Not provided"}</p></div>
+                    <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Document number</p><p className="mt-1 break-all text-sm font-semibold text-ink">{viewUser.kycDocumentNumber || "Not provided"}</p></div>
+                    <div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Issuing country</p><p className="mt-1 break-words text-sm font-semibold text-ink">{viewUser.kycCountry || "Not provided"}</p></div>
+                  </div>
+                  {viewUser.kycRejectionReason ? <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-700">Rejection reason: {viewUser.kycRejectionReason}</p> : null}
+                  <div className="mt-4">
+                    <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">Submitted documents</p>
+                    {viewUser.kycFiles?.length ? (
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        {viewUser.kycFiles.map((file, index) => (
+                          <a key={`${viewUser.id}-kyc-${index}`} href={file} target="_blank" rel="noreferrer" className="group overflow-hidden rounded-lg border border-line bg-slate-50">
+                            <div className="grid aspect-[4/3] place-items-center bg-white">
+                              {isImageFile(file) ? <img src={file} alt={`KYC document ${index + 1}`} className="h-full w-full object-contain" /> : <FileText className="size-9 text-slate-400" />}
+                            </div>
+                            <span className="flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-slate-600"><span>Document {index + 1}</span><ExternalLink size={14} /></span>
+                          </a>
+                        ))}
+                      </div>
+                    ) : <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-500">No KYC documents are attached.</p>}
+                  </div>
+                </>
+              )}
+            </section>
+
             <section>
               <h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">
                 Personal information
