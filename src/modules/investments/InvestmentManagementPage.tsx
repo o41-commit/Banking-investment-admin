@@ -7,11 +7,11 @@ import {
   RefreshCw,
   TrendingUp,
   Eye,
-  X,
   CalendarDays,
 } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
+import { Modal } from "@/shared/components/Modal";
 import { DataTable, type Column } from "@/shared/components/DataTable";
 import { MetricCard } from "@/shared/components/MetricCard";
 import { SectionHeader } from "@/shared/components/SectionHeader";
@@ -246,165 +246,68 @@ export function InvestmentManagementPage() {
         </div>
       </div>
 
-      {/* Responsive Details Modal with Full-Screen Backdrop Blur */}
-      {selectedInvestment ? (
-        <div
-          className="fixed inset-0 z-[100] flex h-dvh w-screen items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget)
-              setSelectedInvestment(null);
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="admin-investment-title"
-            className="flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-line bg-white shadow-2xl sm:rounded-2xl"
-          >
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-slate-50 px-4 py-3.5 sm:px-6 sm:py-4">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand sm:size-11">
-                  <TrendingUp size={20} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">
-                    Investment record
-                  </p>
-                  <h2
-                    id="admin-investment-title"
-                    className="truncate text-base font-bold text-ink sm:text-lg"
-                  >
-                    {selectedInvestment.plan}
-                  </h2>
-                  <p className="truncate text-xs text-slate-500">
-                    {selectedInvestment.user} · {selectedInvestment.userEmail}
-                  </p>
+      <Modal
+        open={Boolean(selectedInvestment)}
+        title={selectedInvestment?.plan ?? "Investment details"}
+        onClose={() => setSelectedInvestment(null)}
+        className="max-w-3xl"
+      >
+        {selectedInvestment ? (
+          <>
+            <div className="mb-4 flex min-w-0 items-center gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                <TrendingUp size={20} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">Investment record</p>
+                <p className="break-words text-sm font-semibold text-ink">{selectedInvestment.user}</p>
+                <p className="break-all text-xs text-slate-500">{selectedInvestment.userEmail}</p>
+              </div>
+              <div className="ml-auto shrink-0">
+                <StatusBadge tone={statusTone[selectedInvestment.status]}>{selectedInvestment.status}</StatusBadge>
+              </div>
+            </div>
+            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Investment overview</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                ["Principal invested", `${formatCurrency(selectedInvestment.amount)} ${selectedInvestment.asset}`],
+                ["Accrued profit", `${formatCurrency(selectedInvestment.accruedProfit)} ${selectedInvestment.asset}`],
+                ["Profit already paid", `${formatCurrency(selectedInvestment.paidProfit)} ${selectedInvestment.asset}`],
+                ["Total return so far", `${formatCurrency(selectedInvestment.totalReturn)} ${selectedInvestment.asset}`],
+                ["Investment duration", `${selectedInvestment.durationDays ?? "—"} days`],
+                ["Fixed daily return", `${formatCurrency(selectedInvestment.fixedReturnAmount)} ${selectedInvestment.asset}`],
+                ["Daily earning", `${formatCurrency(selectedInvestment.dailyReturn)} ${selectedInvestment.asset}`],
+                ["Daily ROI", selectedInvestment.roiDisplay],
+              ].map(([label, value]) => (
+                <article key={label} className="min-w-0 rounded-xl border border-line bg-slate-50 p-3.5 sm:p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
+                  <p className="mt-1.5 break-words text-base font-bold text-ink sm:mt-2 sm:text-lg">{value}</p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-4 rounded-xl border border-line p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Investment timeline</p>
+              <div className="mt-3 grid gap-4 sm:mt-4 sm:grid-cols-2">
+                <div className="flex items-center gap-3">
+                  <CalendarDays className="shrink-0 text-brand" size={18} />
+                  <div className="min-w-0"><p className="text-xs text-slate-500">Started</p><p className="break-words text-sm font-semibold text-ink">{selectedInvestment.startsAt}</p></div>
                 </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedInvestment(null)}
-                aria-label="Close details"
-                className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-slate-500 hover:bg-slate-100"
-              >
-                <X size={18} />
-              </button>
-            </header>
-
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Investment overview
-                </p>
-                <StatusBadge tone={statusTone[selectedInvestment.status]}>
-                  {selectedInvestment.status}
-                </StatusBadge>
-              </div>
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {[
-                  [
-                    "Principal invested",
-                    `${formatCurrency(selectedInvestment.amount)} ${selectedInvestment.asset}`,
-                  ],
-                  [
-                    "Accrued profit",
-                    `${formatCurrency(selectedInvestment.accruedProfit)} ${selectedInvestment.asset}`,
-                  ],
-                  [
-                    "Profit already paid",
-                    `${formatCurrency(selectedInvestment.paidProfit)} ${selectedInvestment.asset}`,
-                  ],
-                  [
-                    "Total return so far",
-                    `${formatCurrency(selectedInvestment.totalReturn)} ${selectedInvestment.asset}`,
-                  ],
-                  [
-                    "Investment duration",
-                    `${selectedInvestment.durationDays ?? "—"} days`,
-                  ],
-                  [
-                    "Fixed daily return",
-                    `${formatCurrency(selectedInvestment.fixedReturnAmount)} ${selectedInvestment.asset}`,
-                  ],
-                  [
-                    "Daily earning",
-                    `${formatCurrency(selectedInvestment.dailyReturn)} ${selectedInvestment.asset}`,
-                  ],
-                  ["Daily ROI", selectedInvestment.roiDisplay],
-                ].map(([label, value]) => (
-                  <article
-                    key={label}
-                    className="min-w-0 rounded-xl border border-line bg-slate-50 p-3.5 sm:p-4"
-                  >
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                      {label}
-                    </p>
-                    <p className="mt-1.5 break-words text-base font-bold text-ink sm:mt-2 sm:text-lg">
-                      {value}
-                    </p>
-                  </article>
-                ))}
-              </div>
-
-              <div className="mt-4 rounded-xl border border-line p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                  Investment timeline
-                </p>
-                <div className="mt-3 grid gap-4 sm:mt-4 sm:grid-cols-2">
-                  <div className="flex items-center gap-3">
-                    <CalendarDays className="shrink-0 text-brand" size={18} />
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-500">Started</p>
-                      <p className="break-words text-sm font-semibold text-ink">
-                        {selectedInvestment.startsAt}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <Clock3 className="shrink-0 text-brand" size={18} />
-                    <div className="min-w-0">
-                      <p className="text-xs text-slate-500">Maturity</p>
-                      <p className="break-words text-sm font-semibold text-ink">
-                        {selectedInvestment.maturesAt}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div className="min-w-0 rounded-xl border border-line p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Record created
-                  </p>
-                  <p className="mt-2 break-words text-sm font-semibold text-ink">
-                    {selectedInvestment.createdAt}
-                  </p>
-                </div>
-                <div className="min-w-0 rounded-xl border border-line p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                    Investment reference
-                  </p>
-                  <p className="mt-2 break-all text-sm font-semibold text-ink">
-                    {selectedInvestment.id}
-                  </p>
+                <div className="flex items-center gap-3">
+                  <Clock3 className="shrink-0 text-brand" size={18} />
+                  <div className="min-w-0"><p className="text-xs text-slate-500">Maturity</p><p className="break-words text-sm font-semibold text-ink">{selectedInvestment.maturesAt}</p></div>
                 </div>
               </div>
             </div>
-
-            <footer className="flex shrink-0 justify-end border-t border-line bg-slate-50 px-4 py-3 sm:px-6">
-              <Button
-                variant="secondary"
-                className="w-full justify-center sm:w-auto"
-                onClick={() => setSelectedInvestment(null)}
-              >
-                Close details
-              </Button>
-            </footer>
-          </section>
-        </div>
-      ) : null}
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0 rounded-xl border border-line p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Record created</p><p className="mt-2 break-words text-sm font-semibold text-ink">{selectedInvestment.createdAt}</p></div>
+              <div className="min-w-0 rounded-xl border border-line p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Investment reference</p><p className="mt-2 break-all text-sm font-semibold text-ink">{selectedInvestment.id}</p></div>
+            </div>
+            <div className="mt-5 flex justify-end border-t border-line pt-4">
+              <Button variant="secondary" className="w-full justify-center sm:w-auto" onClick={() => setSelectedInvestment(null)}>Close details</Button>
+            </div>
+          </>
+        ) : null}
+      </Modal>
     </div>
   );
 }
