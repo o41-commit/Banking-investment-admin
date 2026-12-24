@@ -78,7 +78,6 @@ export function InvestmentManagementPage() {
     { key: "totalReturn", header: "Return so far", sortable: true, render: (row) => formatCurrency(row.totalReturn) },
     { key: "status", header: "Status", render: (row) => <StatusBadge tone={statusTone[row.status]}>{row.status}</StatusBadge> },
     { key: "maturesAt", header: "Ends" },
-    { key: "details", header: "Details", render: (row) => <Button variant="secondary" onClick={() => setSelectedInvestment(row)} icon={<Eye size={15} />}>View</Button> }
   ];
 
   return (
@@ -116,6 +115,8 @@ export function InvestmentManagementPage() {
                   ["Accrued profit", formatCurrency(selectedInvestment.accruedProfit) + " " + selectedInvestment.asset],
                   ["Profit already paid", formatCurrency(selectedInvestment.paidProfit) + " " + selectedInvestment.asset],
                   ["Total return so far", formatCurrency(selectedInvestment.totalReturn) + " " + selectedInvestment.asset],
+                  ["Investment duration", `${selectedInvestment.durationDays ?? "—"} days`],
+                  ["Fixed daily return", formatCurrency(selectedInvestment.fixedReturnAmount) + " " + selectedInvestment.asset],
                   ["Daily earning", formatCurrency(selectedInvestment.dailyReturn) + " " + selectedInvestment.asset],
                   ["Daily ROI", selectedInvestment.roiDisplay]
                 ].map(([label,value]) => <article key={label} className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p><p className="mt-2 break-words text-lg font-bold text-ink">{value}</p></article>)}
@@ -135,6 +136,7 @@ export function InvestmentManagementPage() {
         rows={filteredRows}
         columns={columns}
         searchPlaceholder="Search investments by user, plan, amount, status"
+        rowActions={(row) => <Button variant="secondary" onClick={() => setSelectedInvestment(row)} icon={<Eye size={15} />}>View details</Button>}
         filters={
           <select className="input w-44" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as InvestmentRecord["status"] | "all")}>
             <option value="active">Active</option>
