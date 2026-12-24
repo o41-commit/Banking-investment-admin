@@ -191,7 +191,7 @@ export function UserManagementPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 sm:space-y-6">
       <SectionHeader
         eyebrow="User management"
         title="Users, wallets, balances, KYC, and account controls"
@@ -207,6 +207,7 @@ export function UserManagementPage() {
       <DataTable
         rows={filteredRows}
         columns={columns}
+        responsive
         searchPlaceholder="Search users by name, email, status, wallet, KYC"
         filters={
           <select className="input w-44" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as UserStatus | "all")}>
@@ -218,7 +219,7 @@ export function UserManagementPage() {
           </select>
         }
         rowActions={(row) => (
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button variant="secondary" className="size-9 p-0" aria-label={`View details for ${row.name}`} onClick={() => void openUserDetails(row)}>
               <Eye size={16} />
             </Button>
@@ -246,7 +247,7 @@ export function UserManagementPage() {
         )}
       />
 
-      <Modal open={Boolean(viewUser)} title={viewUser ? `${viewUser.name} — User details` : "User details"} className="max-w-3xl" onClose={() => setViewUser(null)}>
+      <Modal open={Boolean(viewUser)} title={viewUser ? `${viewUser.name} — User details` : "User details"} className="max-w-3xl max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-h-[calc(100dvh-2rem)]" onClose={() => setViewUser(null)}>
         {viewUserLoading ? <div className="py-12 text-center text-sm font-medium text-slate-500">Loading the user’s saved profile information…</div> : null}
         {viewUser && !viewUserLoading ? (
           <div className="space-y-5">
@@ -295,7 +296,7 @@ export function UserManagementPage() {
               </select>
             </label>
           </div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             <Button variant="secondary" icon={<KeyRound size={16} />}>Reset password</Button>
             <Button variant="secondary" icon={<CheckCircle2 size={16} />} disabled>Approve KYC</Button>
             <Button onClick={() => void updateUser({ balance: Number(balance) || 0 })}>Save changes</Button>
@@ -303,7 +304,7 @@ export function UserManagementPage() {
         </div>
       </Modal>
 
-      <Modal open={kycQueueOpen} title="KYC queue" className="max-w-5xl" onClose={() => setKycQueueOpen(false)}>
+      <Modal open={kycQueueOpen} title="KYC queue" className="max-w-5xl max-h-[calc(100dvh-1rem)] overflow-y-auto sm:max-h-[calc(100dvh-2rem)]" onClose={() => setKycQueueOpen(false)}>
         <div className="space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <select className="input w-full sm:w-48" value={kycStatusFilter} onChange={(event) => setKycStatusFilter(event.target.value as KycStatus | "all")}>
