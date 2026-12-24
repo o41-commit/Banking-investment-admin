@@ -146,7 +146,7 @@ export function MilestoneManagementPage() {
     : null;
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="min-w-0 space-y-4 sm:space-y-6">
       <SectionHeader
         title="Milestone Management"
         eyebrow="Programme configuration"
@@ -211,7 +211,7 @@ export function MilestoneManagementPage() {
                   return (
                     <article
                       key={id || item.name}
-                      className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+                      className="flex flex-col gap-4 p-4 sm:p-5 2xl:flex-row 2xl:items-center 2xl:justify-between"
                     >
                       <div className="flex min-w-0 gap-3">
                         <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
@@ -252,24 +252,24 @@ export function MilestoneManagementPage() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-2 sm:pl-[52px] lg:shrink-0 lg:pl-0">
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:pl-[52px] 2xl:shrink-0 2xl:pl-0">
                         <Button
                           variant="secondary"
-                          className="flex-1 justify-center sm:flex-none"
+                          className="justify-center"
                           onClick={() => setSelected(isOpen ? null : id)}
                         >
                           {isOpen ? "Hide details" : "View details"}
                         </Button>
                         <Button
                           variant="secondary"
-                          className="flex-1 justify-center sm:flex-none"
+                          className="justify-center"
                           onClick={() => edit(item)}
                         >
                           <Pencil size={14} /> Edit
                         </Button>
                         <Button
                           variant="ghost"
-                          className="flex-1 justify-center sm:flex-none"
+                          className="justify-center"
                           onClick={() => void toggle(item)}
                         >
                           <Power size={14} />{" "}
@@ -277,7 +277,7 @@ export function MilestoneManagementPage() {
                         </Button>
                         <Button
                           variant="danger"
-                          className="flex-1 justify-center sm:flex-none"
+                          className="justify-center"
                           disabled={!id || deleting === id}
                           onClick={() => void remove(item)}
                         >
@@ -297,7 +297,7 @@ export function MilestoneManagementPage() {
         </section>
 
         {/* Create / Edit Form */}
-        <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:sticky xl:top-6">
+        <section className="min-w-0 rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:sticky xl:top-6">
           <div className="mb-4 flex items-center gap-3 sm:mb-5">
             <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
               <Plus size={18} />
@@ -429,10 +429,10 @@ export function MilestoneManagementPage() {
         </section>
       </div>
 
-      {/* Details Modal */}
+      {/* Details Modal with Full-Screen Backdrop Blur */}
       {selectedDetail ? (
         <div
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          className="fixed inset-0 z-[100] flex h-dvh w-screen items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setSelected(null);
           }}
