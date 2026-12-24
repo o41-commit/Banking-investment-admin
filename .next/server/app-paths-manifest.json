@@ -1,7 +1,1 @@
-{
-  "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/(admin)/plans/page": "app/(admin)/plans/page.js",
-  "/(admin)/support/page": "app/(admin)/support/page.js",
-  "/(admin)/dashboard/page": "app/(admin)/dashboard/page.js",
-  "/(admin)/users/page": "app/(admin)/users/page.js"
-}
+{}
