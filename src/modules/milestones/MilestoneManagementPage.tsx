@@ -6,101 +6,540 @@ import { Button } from "@/shared/components/Button";
 import { SectionHeader } from "@/shared/components/SectionHeader";
 import { Flag, Pencil, Power, Plus, Loader2, X } from "lucide-react";
 
-type Milestone = { _id?: string; id?: string; name: string; description?: string; requiredTotalDeposit: number; withdrawalEligibilityPercent: number; sortOrder: number; enabled: boolean; createdAt?: string; updatedAt?: string };
-const blank = { name: "", description: "", requiredTotalDeposit: "", withdrawalEligibilityPercent: "0", sortOrder: "0", enabled: true };
+type Milestone = {
+  _id?: string;
+  id?: string;
+  name: string;
+  description?: string;
+  requiredTotalDeposit: number;
+  withdrawalEligibilityPercent: number;
+  sortOrder: number;
+  enabled: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+const blank = {
+  name: "",
+  description: "",
+  requiredTotalDeposit: "",
+  withdrawalEligibilityPercent: "0",
+  sortOrder: "0",
+  enabled: true,
+};
 
 export function MilestoneManagementPage() {
-  const [items,setItems] = useState<Milestone[]>([]);
-  const [form,setForm] = useState(blank);
-  const [editing,setEditing] = useState<string|null>(null);
-  const [selected,setSelected] = useState<string|null>(null);
-  const [loading,setLoading] = useState(true);
-  const [saving,setSaving] = useState(false);
-  const [error,setError] = useState("");
-  const [notice,setNotice] = useState("");
+  const [items, setItems] = useState<Milestone[]>([]);
+  const [form, setForm] = useState(blank);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true); setError("");
-    try { const result = await adminApi.milestones(); setItems(Array.isArray(result) ? result as Milestone[] : []); }
-    catch(e) { setError(e instanceof Error ? e.message : "Could not load milestones."); }
-    finally { setLoading(false); }
-  },[]);
-  useEffect(()=>{ void load(); },[load]);
-
-  function edit(item:Milestone) {
-    setEditing(item._id || item.id || null);
-    setForm({name:item.name,description:item.description||"",requiredTotalDeposit:String(item.requiredTotalDeposit),withdrawalEligibilityPercent:String(item.withdrawalEligibilityPercent),sortOrder:String(item.sortOrder??0),enabled:item.enabled});
-    setError(""); setNotice("");
-  }
-  function reset() { setEditing(null); setForm(blank); }
-
-  async function submit(event:React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError(""); setNotice("");
-    const payload = {name:form.name.trim(),description:form.description.trim(),requiredTotalDeposit:Number(form.requiredTotalDeposit),withdrawalEligibilityPercent:Number(form.withdrawalEligibilityPercent),sortOrder:Number(form.sortOrder),enabled:form.enabled};
+    setLoading(true);
+    setError("");
     try {
-      if(editing) await adminApi.updateMilestone(editing,payload);
-      else await adminApi.createMilestone(payload);
-      setNotice(editing ? "Milestone updated." : "Milestone created."); reset(); await load();
-    } catch(e) { setError(e instanceof Error ? e.message : "Could not save milestone."); }
-    finally { setSaving(false); }
-  }
-  async function toggle(item:Milestone) {
-    const id=item._id||item.id; if(!id) return;
-    setError(""); setNotice("");
-    try { await adminApi.updateMilestone(id,{enabled:!item.enabled}); setNotice(item.enabled ? "Milestone deactivated." : "Milestone activated."); await load(); }
-    catch(e) { setError(e instanceof Error ? e.message : "Could not update milestone."); }
+      const result = await adminApi.milestones();
+      setItems(Array.isArray(result) ? (result as Milestone[]) : []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load milestones.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function edit(item: Milestone) {
+    setEditing(item._id || item.id || null);
+    setForm({
+      name: item.name,
+      description: item.description || "",
+      requiredTotalDeposit: String(item.requiredTotalDeposit),
+      withdrawalEligibilityPercent: String(item.withdrawalEligibilityPercent),
+      sortOrder: String(item.sortOrder ?? 0),
+      enabled: item.enabled,
+    });
+    setError("");
+    setNotice("");
   }
 
-  return <div className="space-y-6">
-    <SectionHeader title="Milestone Management" eyebrow="Programme configuration" />
-    {error ? <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-    {notice ? <p role="status" className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">{notice}</p> : null}
-    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-        <div className="flex items-center justify-between border-b border-line p-5"><div><h2 className="font-semibold text-ink">Configured milestones</h2><p className="mt-1 text-xs text-slate-500">Manage visibility, deposit targets and eligibility. Deposit targets are stored in BTC and converted to each user’s selected currency on their dashboard.</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">{items.length} total</span></div>
-        {loading ? <div className="flex items-center gap-2 p-8 text-sm text-slate-500"><Loader2 size={16} className="animate-spin"/> Loading milestones…</div> : items.length===0 ? <div className="p-10 text-center"><Flag className="mx-auto text-slate-300" size={28}/><p className="mt-3 font-semibold text-ink">No milestones yet</p><p className="mt-1 text-sm text-slate-500">Create your first milestone using the form.</p></div> :
-        <div className="divide-y divide-line">{[...items].sort((a,b)=>a.sortOrder-b.sortOrder||a.requiredTotalDeposit-b.requiredTotalDeposit).map((item,index)=><article key={item._id||item.id||item.name} className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 gap-3"><div className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand"><Flag size={18}/></div><div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h3 className="font-semibold text-ink">{item.name}</h3><span className={item.enabled?"rounded-full bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700":"rounded-full bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-500"}>{item.enabled?"Active":"Inactive"}</span></div><p className="mt-1 text-sm text-slate-500">{item.description||"No description."}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600"><span>Deposit target: {Number(item.requiredTotalDeposit).toLocaleString()} BTC (base)</span><span>Profit eligibility: {item.withdrawalEligibilityPercent}%</span><span>Order: {item.sortOrder??index}</span></div></div></div>
-          <div className="flex shrink-0 flex-wrap gap-2"><Button variant="secondary" onClick={()=>setSelected(selected===(item._id||item.id) ? null : (item._id||item.id||null))}>{selected===(item._id||item.id) ? "Hide details" : "View details"}</Button><Button variant="secondary" onClick={()=>edit(item)}><Pencil size={14}/> Edit</Button><Button variant="ghost" onClick={()=>void toggle(item)}><Power size={14}/>{item.enabled?"Deactivate":"Activate"}</Button></div>
-        </article>)}</div>}
-        {selected ? (() => {
-          const detail = items.find((item) => (item._id || item.id) === selected);
-          if (!detail) return null;
-          return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm" onMouseDown={(event)=>{if(event.target===event.currentTarget)setSelected(null);}}>
-            <section role="dialog" aria-modal="true" aria-labelledby="admin-milestone-title" className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
-              <header className="flex items-center justify-between gap-3 border-b border-line bg-slate-50 px-5 py-4">
-                <div className="flex min-w-0 items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><Flag size={18}/></span><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">Milestone details</p><h3 id="admin-milestone-title" className="truncate text-lg font-bold text-ink">{detail.name}</h3></div></div>
-                <button type="button" aria-label="Close details" onClick={()=>setSelected(null)} className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-slate-500 hover:bg-slate-100"><X size={18}/></button>
-              </header>
-              <div className="overflow-y-auto p-5">
-                <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Programme configuration</p><span className={detail.enabled?"rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700":"rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"}>{detail.enabled?"Active":"Inactive"}</span></div>
-                <p className="mt-3 text-sm leading-7 text-slate-600">{detail.description||"No description has been added for this milestone."}</p>
-                <div className="mt-5 grid gap-3 sm:grid-cols-2">
-                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Deposit requirement</p><p className="mt-2 text-xl font-bold text-ink">{Number(detail.requiredTotalDeposit).toLocaleString()} BTC</p><span className="text-xs text-slate-500">Base threshold</span></article>
-                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Profit withdrawal eligibility</p><p className="mt-2 text-xl font-bold text-ink">{detail.withdrawalEligibilityPercent}%</p><span className="text-xs text-slate-500">Eligible profit percentage</span></article>
-                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Display order</p><p className="mt-2 text-xl font-bold text-ink">{detail.sortOrder}</p></article>
-                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Visibility</p><p className="mt-2 text-xl font-bold text-ink">{detail.enabled?"Visible to users":"Hidden from users"}</p></article>
-                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Created</p><p className="mt-2 text-sm font-semibold text-ink">{detail.createdAt?new Date(detail.createdAt).toLocaleString():"Not available"}</p></article>
-                  <article className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Last updated</p><p className="mt-2 text-sm font-semibold text-ink">{detail.updatedAt?new Date(detail.updatedAt).toLocaleString():"Not available"}</p></article>
+  function reset() {
+    setEditing(null);
+    setForm(blank);
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setNotice("");
+    const payload = {
+      name: form.name.trim(),
+      description: form.description.trim(),
+      requiredTotalDeposit: Number(form.requiredTotalDeposit),
+      withdrawalEligibilityPercent: Number(form.withdrawalEligibilityPercent),
+      sortOrder: Number(form.sortOrder),
+      enabled: form.enabled,
+    };
+    try {
+      if (editing) await adminApi.updateMilestone(editing, payload);
+      else await adminApi.createMilestone(payload);
+      setNotice(editing ? "Milestone updated." : "Milestone created.");
+      reset();
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save milestone.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggle(item: Milestone) {
+    const id = item._id || item.id;
+    if (!id) return;
+    setError("");
+    setNotice("");
+    try {
+      await adminApi.updateMilestone(id, { enabled: !item.enabled });
+      setNotice(
+        item.enabled ? "Milestone deactivated." : "Milestone activated.",
+      );
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update milestone.");
+    }
+  }
+
+  const selectedDetail = selected
+    ? items.find((item) => (item._id || item.id) === selected)
+    : null;
+
+  return (
+    <div className="space-y-4 sm:space-y-6">
+      <SectionHeader
+        title="Milestone Management"
+        eyebrow="Programme configuration"
+      />
+
+      {error ? (
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+        >
+          {error}
+        </p>
+      ) : null}
+
+      {notice ? (
+        <p
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700"
+        >
+          {notice}
+        </p>
+      ) : null}
+
+      <div className="grid items-start gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        {/* Milestone List */}
+        <section className="min-w-0 overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4 sm:p-5">
+            <div className="min-w-0">
+              <h2 className="font-semibold text-ink">Configured milestones</h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Manage visibility, deposit targets and eligibility.
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+              {items.length} total
+            </span>
+          </div>
+
+          {loading ? (
+            <div className="flex items-center gap-2 p-6 text-sm text-slate-500 sm:p-8">
+              <Loader2 size={16} className="animate-spin" /> Loading milestones…
+            </div>
+          ) : items.length === 0 ? (
+            <div className="p-8 text-center sm:p-10">
+              <Flag className="mx-auto text-slate-300" size={28} />
+              <p className="mt-3 font-semibold text-ink">No milestones yet</p>
+              <p className="mt-1 text-sm text-slate-500">
+                Create your first milestone using the form.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-line">
+              {[...items]
+                .sort(
+                  (a, b) =>
+                    a.sortOrder - b.sortOrder ||
+                    a.requiredTotalDeposit - b.requiredTotalDeposit,
+                )
+                .map((item, index) => {
+                  const id = item._id || item.id || null;
+                  const isOpen = selected === id;
+                  return (
+                    <article
+                      key={id || item.name}
+                      className="flex flex-col gap-4 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between"
+                    >
+                      <div className="flex min-w-0 gap-3">
+                        <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
+                          <Flag size={18} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="break-words font-semibold text-ink">
+                              {item.name}
+                            </h3>
+                            <span
+                              className={
+                                item.enabled
+                                  ? "rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700"
+                                  : "rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500"
+                              }
+                            >
+                              {item.enabled ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                          <p className="mt-1 break-words text-sm text-slate-500">
+                            {item.description || "No description."}
+                          </p>
+                          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                            <span>
+                              Deposit target:{" "}
+                              {Number(
+                                item.requiredTotalDeposit,
+                              ).toLocaleString()}{" "}
+                              BTC (base)
+                            </span>
+                            <span>
+                              Profit eligibility:{" "}
+                              {item.withdrawalEligibilityPercent}%
+                            </span>
+                            <span>Order: {item.sortOrder ?? index}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap gap-2 sm:pl-[52px] lg:shrink-0 lg:pl-0">
+                        <Button
+                          variant="secondary"
+                          className="flex-1 justify-center sm:flex-none"
+                          onClick={() => setSelected(isOpen ? null : id)}
+                        >
+                          {isOpen ? "Hide details" : "View details"}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="flex-1 justify-center sm:flex-none"
+                          onClick={() => edit(item)}
+                        >
+                          <Pencil size={14} /> Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="flex-1 justify-center sm:flex-none"
+                          onClick={() => void toggle(item)}
+                        >
+                          <Power size={14} />{" "}
+                          {item.enabled ? "Deactivate" : "Activate"}
+                        </Button>
+                      </div>
+                    </article>
+                  );
+                })}
+            </div>
+          )}
+        </section>
+
+        {/* Create / Edit Form */}
+        <section className="rounded-xl border border-line bg-white p-4 shadow-sm sm:p-5 xl:sticky xl:top-6">
+          <div className="mb-4 flex items-center gap-3 sm:mb-5">
+            <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand/10 text-brand">
+              <Plus size={18} />
+            </div>
+            <div className="min-w-0">
+              <h2 className="font-semibold text-ink">
+                {editing ? "Edit milestone" : "Create milestone"}
+              </h2>
+              <p className="text-xs text-slate-500">
+                Define the rules for this level.
+              </p>
+            </div>
+          </div>
+
+          <form onSubmit={submit} className="space-y-4">
+            <label className="block text-sm font-medium text-ink">
+              Name
+              <input
+                required
+                minLength={2}
+                maxLength={100}
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-ink">
+              Description
+              <textarea
+                rows={3}
+                maxLength={1000}
+                value={form.description}
+                onChange={(e) =>
+                  setForm({ ...form, description: e.target.value })
+                }
+                className="mt-1.5 w-full rounded-md border border-line px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              />
+            </label>
+
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+              <label className="block text-sm font-medium text-ink">
+                Required approved deposits (BTC)
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  step="any"
+                  value={form.requiredTotalDeposit}
+                  onChange={(e) =>
+                    setForm({ ...form, requiredTotalDeposit: e.target.value })
+                  }
+                  className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+              </label>
+
+              <label className="block text-sm font-medium text-ink">
+                Profit withdrawal eligibility (%)
+                <input
+                  required
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.01"
+                  value={form.withdrawalEligibilityPercent}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      withdrawalEligibilityPercent: e.target.value,
+                    })
+                  }
+                  className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+                />
+              </label>
+            </div>
+
+            <label className="block text-sm font-medium text-ink">
+              Display order
+              <input
+                required
+                type="number"
+                min="0"
+                step="1"
+                value={form.sortOrder}
+                onChange={(e) =>
+                  setForm({ ...form, sortOrder: e.target.value })
+                }
+                className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
+              />
+            </label>
+
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <input
+                type="checkbox"
+                checked={form.enabled}
+                onChange={(e) =>
+                  setForm({ ...form, enabled: e.target.checked })
+                }
+                className="size-4 rounded border-line text-brand"
+              />
+              Active and visible to users
+            </label>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="submit"
+                disabled={saving}
+                className="w-full justify-center sm:w-auto"
+              >
+                {saving ? (
+                  <Loader2 className="animate-spin" size={15} />
+                ) : (
+                  <Plus size={15} />
+                )}{" "}
+                {editing ? "Save changes" : "Create milestone"}
+              </Button>
+              {editing ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full justify-center sm:w-auto"
+                  onClick={reset}
+                >
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </form>
+        </section>
+      </div>
+
+      {/* Details Modal */}
+      {selectedDetail ? (
+        <div
+          className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setSelected(null);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-milestone-title"
+            className="flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl border border-line bg-white shadow-2xl sm:rounded-2xl"
+          >
+            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-slate-50 px-4 py-3.5 sm:px-5 sm:py-4">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
+                  <Flag size={18} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">
+                    Milestone details
+                  </p>
+                  <h3
+                    id="admin-milestone-title"
+                    className="truncate text-base font-bold text-ink sm:text-lg"
+                  >
+                    {selectedDetail.name}
+                  </h3>
                 </div>
               </div>
-              <footer className="flex justify-end gap-2 border-t border-line bg-slate-50 px-5 py-3"><Button variant="secondary" onClick={()=>setSelected(null)}>Close details</Button><Button onClick={()=>{setSelected(null);edit(detail);}}><Pencil size={14}/> Edit milestone</Button></footer>
-            </section>
-          </div>;
-        })() : null}
-      </section>
-      <section className="rounded-xl border border-line bg-white p-5 shadow-sm">
-        <div className="mb-5 flex items-center gap-3"><div className="grid size-9 place-items-center rounded-lg bg-brand/10 text-brand"><Plus size={18}/></div><div><h2 className="font-semibold text-ink">{editing?"Edit milestone":"Create milestone"}</h2><p className="text-xs text-slate-500">Define the rules for this level.</p></div></div>
-        <form onSubmit={submit} className="space-y-4">
-          <label className="block text-sm font-medium text-ink">Name<input required minLength={2} maxLength={100} value={form.name} onChange={e=>setForm({...form,name:e.target.value})} className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm"/></label>
-          <label className="block text-sm font-medium text-ink">Description<textarea rows={3} maxLength={1000} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} className="mt-1.5 w-full rounded-md border border-line px-3 py-2 text-sm"/></label>
-          <label className="block text-sm font-medium text-ink">Required approved deposits (BTC)<input required type="number" min="0" step="any" value={form.requiredTotalDeposit} onChange={e=>setForm({...form,requiredTotalDeposit:e.target.value})} className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm"/></label>
-          <label className="block text-sm font-medium text-ink">Profit withdrawal eligibility (%)<input required type="number" min="0" max="100" step="0.01" value={form.withdrawalEligibilityPercent} onChange={e=>setForm({...form,withdrawalEligibilityPercent:e.target.value})} className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm"/></label>
-          <label className="block text-sm font-medium text-ink">Display order<input required type="number" min="0" step="1" value={form.sortOrder} onChange={e=>setForm({...form,sortOrder:e.target.value})} className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm"/></label>
-          <label className="flex items-center gap-2 text-sm font-medium text-ink"><input type="checkbox" checked={form.enabled} onChange={e=>setForm({...form,enabled:e.target.checked})}/> Active and visible to users</label>
-          <div className="flex gap-2"><Button type="submit" disabled={saving}>{saving?<Loader2 className="animate-spin" size={15}/>:<Plus size={15}/>} {editing?"Save changes":"Create milestone"}</Button>{editing?<Button type="button" variant="secondary" onClick={reset}>Cancel</Button>:null}</div>
-        </form>
-      </section>
+              <button
+                type="button"
+                aria-label="Close details"
+                onClick={() => setSelected(null)}
+                className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-slate-500 hover:bg-slate-100"
+              >
+                <X size={18} />
+              </button>
+            </header>
+
+            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Programme configuration
+                </p>
+                <span
+                  className={
+                    selectedDetail.enabled
+                      ? "rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
+                      : "rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600"
+                  }
+                >
+                  {selectedDetail.enabled ? "Active" : "Inactive"}
+                </span>
+              </div>
+
+              <p className="mt-3 break-words text-sm leading-7 text-slate-600">
+                {selectedDetail.description ||
+                  "No description has been added for this milestone."}
+              </p>
+
+              <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                <article className="rounded-xl border border-line bg-slate-50 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Deposit requirement
+                  </p>
+                  <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">
+                    {Number(
+                      selectedDetail.requiredTotalDeposit,
+                    ).toLocaleString()}{" "}
+                    BTC
+                  </p>
+                  <span className="text-xs text-slate-500">Base threshold</span>
+                </article>
+                <article className="rounded-xl border border-line bg-slate-50 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Profit withdrawal eligibility
+                  </p>
+                  <p className="mt-2 text-lg font-bold text-ink sm:text-xl">
+                    {selectedDetail.withdrawalEligibilityPercent}%
+                  </p>
+                  <span className="text-xs text-slate-500">
+                    Eligible profit percentage
+                  </span>
+                </article>
+                <article className="rounded-xl border border-line bg-slate-50 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Display order
+                  </p>
+                  <p className="mt-2 text-lg font-bold text-ink sm:text-xl">
+                    {selectedDetail.sortOrder}
+                  </p>
+                </article>
+                <article className="rounded-xl border border-line bg-slate-50 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Visibility
+                  </p>
+                  <p className="mt-2 text-base font-bold text-ink sm:text-lg">
+                    {selectedDetail.enabled
+                      ? "Visible to users"
+                      : "Hidden from users"}
+                  </p>
+                </article>
+                <article className="rounded-xl border border-line bg-slate-50 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Created
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-ink">
+                    {selectedDetail.createdAt
+                      ? new Date(selectedDetail.createdAt).toLocaleString()
+                      : "Not available"}
+                  </p>
+                </article>
+                <article className="rounded-xl border border-line bg-slate-50 p-4">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Last updated
+                  </p>
+                  <p className="mt-2 text-sm font-semibold text-ink">
+                    {selectedDetail.updatedAt
+                      ? new Date(selectedDetail.updatedAt).toLocaleString()
+                      : "Not available"}
+                  </p>
+                </article>
+              </div>
+            </div>
+
+            <footer className="flex shrink-0 flex-col-reverse gap-2 border-t border-line bg-slate-50 px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
+              <Button
+                variant="secondary"
+                className="w-full justify-center sm:w-auto"
+                onClick={() => setSelected(null)}
+              >
+                Close details
+              </Button>
+              <Button
+                className="w-full justify-center sm:w-auto"
+                onClick={() => {
+                  const detail = selectedDetail;
+                  setSelected(null);
+                  edit(detail);
+                }}
+              >
+                <Pencil size={14} /> Edit milestone
+              </Button>
+            </footer>
+          </section>
+        </div>
+      ) : null}
     </div>
-  </div>;
+  );
 }
