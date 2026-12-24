@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ChartCandlestick, Clock3, RefreshCw, TrendingUp } from "lucide-react";
+import { ChartCandlestick, Clock3, RefreshCw, TrendingUp, Eye, X, CalendarDays } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { DataTable, type Column } from "@/shared/components/DataTable";
@@ -22,6 +22,7 @@ export function InvestmentManagementPage() {
   const [statusFilter, setStatusFilter] = useState<InvestmentRecord["status"] | "all">("active");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedInvestment, setSelectedInvestment] = useState<InvestmentRecord | null>(null);
 
   async function loadInvestments() {
     setLoading(true);
@@ -76,7 +77,8 @@ export function InvestmentManagementPage() {
     { key: "accruedProfit", header: "Earned", sortable: true, render: (row) => formatCurrency(row.accruedProfit) },
     { key: "totalReturn", header: "Return so far", sortable: true, render: (row) => formatCurrency(row.totalReturn) },
     { key: "status", header: "Status", render: (row) => <StatusBadge tone={statusTone[row.status]}>{row.status}</StatusBadge> },
-    { key: "maturesAt", header: "Ends" }
+    { key: "maturesAt", header: "Ends" },
+    { key: "details", header: "Details", render: (row) => <Button variant="secondary" onClick={() => setSelectedInvestment(row)} icon={<Eye size={15} />}>View</Button> }
   ];
 
   return (
@@ -98,6 +100,36 @@ export function InvestmentManagementPage() {
         <MetricCard label="Accrued Earnings" value={stats.accruedProfit} change={0} currency="USD" icon={<TrendingUp size={18} />} />
         <MetricCard label="Daily ROI Due" value={stats.dailyReturn} change={0} currency="USD" icon={<Clock3 size={18} />} />
       </section>
+
+      {selectedInvestment ? (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/65 p-3 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedInvestment(null); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="admin-investment-title" className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+            <header className="flex items-center justify-between gap-4 border-b border-line bg-slate-50 px-5 py-4 sm:px-6">
+              <div className="flex min-w-0 items-center gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand"><TrendingUp size={20}/></span><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">Investment record</p><h2 id="admin-investment-title" className="truncate text-lg font-bold text-ink">{selectedInvestment.plan}</h2><p className="text-xs text-slate-500">{selectedInvestment.user} · {selectedInvestment.userEmail}</p></div></div>
+              <button type="button" onClick={() => setSelectedInvestment(null)} aria-label="Close details" className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-white text-slate-500 hover:bg-slate-100"><X size={18}/></button>
+            </header>
+            <div className="overflow-y-auto p-5 sm:p-6">
+              <div className="mb-4 flex items-center justify-between"><p className="text-xs font-bold uppercase tracking-wider text-slate-500">Investment overview</p><StatusBadge tone={statusTone[selectedInvestment.status]}>{selectedInvestment.status}</StatusBadge></div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {[
+                  ["Principal invested", formatCurrency(selectedInvestment.amount) + " " + selectedInvestment.asset],
+                  ["Accrued profit", formatCurrency(selectedInvestment.accruedProfit) + " " + selectedInvestment.asset],
+                  ["Profit already paid", formatCurrency(selectedInvestment.paidProfit) + " " + selectedInvestment.asset],
+                  ["Total return so far", formatCurrency(selectedInvestment.totalReturn) + " " + selectedInvestment.asset],
+                  ["Daily earning", formatCurrency(selectedInvestment.dailyReturn) + " " + selectedInvestment.asset],
+                  ["Daily ROI", selectedInvestment.roiDisplay]
+                ].map(([label,value]) => <article key={label} className="rounded-xl border border-line bg-slate-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p><p className="mt-2 break-words text-lg font-bold text-ink">{value}</p></article>)}
+              </div>
+              <div className="mt-4 rounded-xl border border-line p-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Investment timeline</p>
+                <div className="mt-4 grid gap-4 sm:grid-cols-2"><div className="flex items-center gap-3"><CalendarDays className="text-brand" size={18}/><div><p className="text-xs text-slate-500">Started</p><p className="text-sm font-semibold text-ink">{selectedInvestment.startsAt}</p></div></div><div className="flex items-center gap-3"><Clock3 className="text-brand" size={18}/><div><p className="text-xs text-slate-500">Maturity</p><p className="text-sm font-semibold text-ink">{selectedInvestment.maturesAt}</p></div></div></div>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-xl border border-line p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Record created</p><p className="mt-2 text-sm font-semibold text-ink">{selectedInvestment.createdAt}</p></div><div className="rounded-xl border border-line p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Investment reference</p><p className="mt-2 break-all text-sm font-semibold text-ink">{selectedInvestment.id}</p></div></div>
+            </div>
+            <footer className="flex justify-end border-t border-line bg-slate-50 px-5 py-3"><Button variant="secondary" onClick={() => setSelectedInvestment(null)}>Close details</Button></footer>
+          </section>
+        </div>
+      ) : null}
 
       <DataTable
         rows={filteredRows}
