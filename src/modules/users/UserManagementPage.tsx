@@ -30,6 +30,7 @@ export function UserManagementPage() {
   const [kycRows, setKycRows] = useState<KycReviewRecord[]>([]);
   const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
   const [viewUser, setViewUser] = useState<ManagedUser | null>(null);
+  const [viewUserLoading, setViewUserLoading] = useState(false);
   const [kycQueueOpen, setKycQueueOpen] = useState(false);
   const [balance, setBalance] = useState("");
   const [statusFilter, setStatusFilter] = useState<UserStatus | "all">("all");
@@ -37,6 +38,19 @@ export function UserManagementPage() {
   const [kycLoading, setKycLoading] = useState(false);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  async function openUserDetails(row: ManagedUser) {
+    setViewUser(row);
+    setViewUserLoading(true);
+    try {
+      const details = await adminApi.userDetails(row.id);
+      setViewUser(details);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to load complete user details");
+    } finally {
+      setViewUserLoading(false);
+    }
+  }
 
   function loadUsers() {
     adminApi.users()
@@ -205,7 +219,7 @@ export function UserManagementPage() {
         }
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" className="size-9 p-0" aria-label={`View details for ${row.name}`} onClick={() => setViewUser(row)}>
+            <Button variant="secondary" className="size-9 p-0" aria-label={`View details for ${row.name}`} onClick={() => void openUserDetails(row)}>
               <Eye size={16} />
             </Button>
             <Button variant="ghost" className="size-9 p-0" aria-label="Edit user balance" onClick={() => { setSelectedUser(row); setBalance(String(row.balance)); }}>
@@ -233,7 +247,8 @@ export function UserManagementPage() {
       />
 
       <Modal open={Boolean(viewUser)} title={viewUser ? `${viewUser.name} — User details` : "User details"} className="max-w-3xl" onClose={() => setViewUser(null)}>
-        {viewUser ? (
+        {viewUserLoading ? <div className="py-12 text-center text-sm font-medium text-slate-500">Loading the user’s saved profile information…</div> : null}
+        {viewUser && !viewUserLoading ? (
           <div className="space-y-5">
             <div className="flex flex-col gap-4 rounded-xl border border-line bg-slate-50 p-4 sm:flex-row sm:items-center">
               <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><UserRound size={25}/></div>
