@@ -28,7 +28,8 @@ const kycTone: Record<KycStatus, StatusTone> = {
 export function UserManagementPage() {
   const [rows, setRows] = useState<ManagedUser[]>([]);
   const [kycRows, setKycRows] = useState<KycReviewRecord[]>([]);
-  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);\n  const [viewUser, setViewUser] = useState<ManagedUser | null>(null);
+  const [selectedUser, setSelectedUser] = useState<ManagedUser | null>(null);
+  const [viewUser, setViewUser] = useState<ManagedUser | null>(null);
   const [kycQueueOpen, setKycQueueOpen] = useState(false);
   const [balance, setBalance] = useState("");
   const [statusFilter, setStatusFilter] = useState<UserStatus | "all">("all");
@@ -204,6 +205,9 @@ export function UserManagementPage() {
         }
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
+            <Button variant="secondary" className="size-9 p-0" aria-label={`View details for ${row.name}`} onClick={() => setViewUser(row)}>
+              <Eye size={16} />
+            </Button>
             <Button variant="ghost" className="size-9 p-0" aria-label="Edit user balance" onClick={() => { setSelectedUser(row); setBalance(String(row.balance)); }}>
               <Edit3 size={16} />
             </Button>
