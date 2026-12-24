@@ -104,7 +104,7 @@ export function UserManagementPage() {
     {
       key: "kyc",
       header: "KYC",
-      render: (row) => <StatusBadge tone={kycTone[row.kyc]}>{row.kyc.replace("_", " ")}</StatusBadge>
+      render: (row) => <StatusBadge tone={kycTone[row.kyc] ?? "neutral"}>{String(row.kyc ?? "not_submitted").replaceAll("_", " ")}</StatusBadge>
     },
     {
       key: "balance",
@@ -252,7 +252,7 @@ export function UserManagementPage() {
           <div className="space-y-5">
             <div className="flex flex-col gap-4 rounded-xl border border-line bg-slate-50 p-4 sm:flex-row sm:items-center">
               <div className="grid size-14 shrink-0 place-items-center rounded-2xl bg-brand/10 text-brand"><UserRound size={25}/></div>
-              <div className="min-w-0 flex-1"><h3 className="text-lg font-bold text-ink">{viewUser.name}</h3><p className="break-all text-sm text-slate-500">{viewUser.email}</p><div className="mt-2 flex flex-wrap gap-2"><StatusBadge tone={userStatusTone[viewUser.status]}>{viewUser.status}</StatusBadge><StatusBadge tone={kycTone[viewUser.kyc]}>KYC: {viewUser.kyc.replace("_"," ")}</StatusBadge></div></div>
+              <div className="min-w-0 flex-1"><h3 className="text-lg font-bold text-ink">{viewUser.name}</h3><p className="break-all text-sm text-slate-500">{viewUser.email}</p><div className="mt-2 flex flex-wrap gap-2"><StatusBadge tone={userStatusTone[viewUser.status]}>{viewUser.status}</StatusBadge><StatusBadge tone={kycTone[viewUser.kyc] ?? "neutral"}>KYC: {String(viewUser.kyc ?? "not_submitted").replaceAll("_", " ")}</StatusBadge></div></div>
               <div className="text-left sm:text-right"><p className="text-xs text-slate-500">User ID</p><p className="max-w-48 break-all text-xs font-semibold text-ink">{viewUser.id}</p></div>
             </div>
             <section><h4 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Personal information</h4><div className="grid gap-3 sm:grid-cols-2">
