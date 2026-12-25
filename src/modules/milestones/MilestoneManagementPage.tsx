@@ -209,7 +209,7 @@ export function MilestoneManagementPage() {
                 .sort(
                   (a, b) =>
                     a.sortOrder - b.sortOrder ||
-                    a.requiredTotalDeposit - b.requiredTotalDeposit,
+                    (a.minDeposit ?? a.requiredTotalDeposit ?? 0) - (b.minDeposit ?? b.requiredTotalDeposit ?? 0),
                 )
                 .map((item, index) => {
                   const id = item._id || item.id || null;
