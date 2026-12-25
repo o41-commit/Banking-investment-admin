@@ -12,7 +12,9 @@ type Milestone = {
   id?: string;
   name: string;
   description?: string;
-  requiredTotalDeposit: number;
+  minDeposit: number;
+  maxDeposit: number;
+  requiredTotalDeposit?: number;
   withdrawalEligibilityPercent: number;
   sortOrder: number;
   enabled: boolean;
@@ -23,7 +25,8 @@ type Milestone = {
 const blank = {
   name: "",
   description: "",
-  requiredTotalDeposit: "",
+  minDeposit: "",
+  maxDeposit: "",
   withdrawalEligibilityPercent: "0",
   sortOrder: "0",
   enabled: true,
@@ -62,7 +65,8 @@ export function MilestoneManagementPage() {
     setForm({
       name: item.name,
       description: item.description || "",
-      requiredTotalDeposit: String(item.requiredTotalDeposit),
+      minDeposit: String(item.minDeposit ?? item.requiredTotalDeposit ?? ""),
+      maxDeposit: String(item.maxDeposit ?? item.requiredTotalDeposit ?? ""),
       withdrawalEligibilityPercent: String(item.withdrawalEligibilityPercent),
       sortOrder: String(item.sortOrder ?? 0),
       enabled: item.enabled,
@@ -84,7 +88,8 @@ export function MilestoneManagementPage() {
     const payload = {
       name: form.name.trim(),
       description: form.description.trim(),
-      requiredTotalDeposit: Number(form.requiredTotalDeposit),
+      minDeposit: Number(form.minDeposit),
+      maxDeposit: Number(form.maxDeposit),
       withdrawalEligibilityPercent: Number(form.withdrawalEligibilityPercent),
       sortOrder: Number(form.sortOrder),
       enabled: form.enabled,
@@ -237,13 +242,7 @@ export function MilestoneManagementPage() {
                             {item.description || "No description."}
                           </p>
                           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                            <span>
-                              Deposit target:{" "}
-                              {Number(
-                                item.requiredTotalDeposit,
-                              ).toLocaleString()}{" "}
-                              BTC (base)
-                            </span>
+                            <span>Deposit range: {Number(item.minDeposit ?? item.requiredTotalDeposit ?? 0).toLocaleString()} – {Number(item.maxDeposit ?? item.requiredTotalDeposit ?? 0).toLocaleString()} BTC</span>
                             <span>
                               Profit eligibility:{" "}
                               {item.withdrawalEligibilityPercent}%
@@ -341,20 +340,27 @@ export function MilestoneManagementPage() {
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <label className="block text-sm font-medium text-ink">
-                Required approved deposits (BTC)
+                Minimum approved deposit (BTC)
                 <input
                   required
                   type="number"
                   min="0"
                   step="any"
-                  value={form.requiredTotalDeposit}
+                  value={form.minDeposit}
                   onChange={(e) =>
-                    setForm({ ...form, requiredTotalDeposit: e.target.value })
+                    setForm({ ...form, minDeposit: e.target.value })
                   }
                   className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
                 />
               </label>
 
+
+              <label className="block text-sm font-medium text-ink">
+                Maximum approved deposit (BTC)
+                <input required type="number" min={form.minDeposit || "0"} step="any" value={form.maxDeposit}
+                  onChange={(e) => setForm({ ...form, maxDeposit: e.target.value })}
+                  className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" />
+              </label>
               <label className="block text-sm font-medium text-ink">
                 Profit withdrawal eligibility (%)
                 <input
@@ -457,9 +463,14 @@ export function MilestoneManagementPage() {
             </p>
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <article className="rounded-xl border border-line bg-slate-50 p-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Deposit requirement</p>
-                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.requiredTotalDeposit).toLocaleString()} BTC</p>
-                <span className="text-xs text-slate-500">Base threshold</span>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Minimum deposit</p>
+                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.minDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} BTC</p>
+                <span className="text-xs text-slate-500">Lowest qualifying deposit</span>
+              </article>
+              <article className="rounded-xl border border-line bg-slate-50 p-4">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Maximum deposit</p>
+                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.maxDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} BTC</p>
+                <span className="text-xs text-slate-500">Highest qualifying deposit</span>
               </article>
               <article className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Profit withdrawal eligibility</p>
