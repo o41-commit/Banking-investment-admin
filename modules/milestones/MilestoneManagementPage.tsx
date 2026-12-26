@@ -342,7 +342,15 @@ export function MilestoneManagementPage() {
               />
             </label>
 
-            <label className="block text-sm font-medium text-ink">\n              Milestone currency\n              <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value as "USD" | "EUR" })} className="mt-1.5 h-10 w-full rounded-md border border-line bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15">\n                <option value="USD">US Dollar (USD)</option>\n                <option value="EUR">Euro (EUR)</option>\n              </select>\n            </label>\n\n            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
+            <label className="block text-sm font-medium text-ink">
+              Milestone currency
+              <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value as "USD" | "EUR" })} className="mt-1.5 h-10 w-full rounded-md border border-line bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15">
+                <option value="USD">US Dollar (USD)</option>
+                <option value="EUR">Euro (EUR)</option>
+              </select>
+            </label>
+
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <label className="block text-sm font-medium text-ink">
                 Minimum approved deposit ({form.currency})
                 <input
