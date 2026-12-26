@@ -367,13 +367,13 @@ export function MilestoneManagementPage() {
                 </button>
               </div>
               <p className="mt-1 text-xs font-normal text-slate-500">
-                Select the fiat currency for the deposit range. Milestones evaluate stored deposit amounts as USD.
+                Select the fiat currency for the progress range. Cumulative approved deposits complete the milestone at the maximum.
               </p>
             </fieldset>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <label className="block text-sm font-medium text-ink">
-                Minimum approved deposit ({form.currency})
+                Progress range start ({form.currency})
                 <input
                   required
                   type="number"
@@ -389,7 +389,7 @@ export function MilestoneManagementPage() {
 
 
               <label className="block text-sm font-medium text-ink">
-                Maximum approved deposit ({form.currency})
+                Completion target ({form.currency})
                 <input required type="number" min={form.minDeposit || "0"} step="any" value={form.maxDeposit}
                   onChange={(e) => setForm({ ...form, maxDeposit: e.target.value })}
                   className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" />
@@ -498,12 +498,12 @@ export function MilestoneManagementPage() {
               <article className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Minimum deposit</p>
                 <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.minDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} {selectedDetail.currency || "USD"}</p>
-                <span className="text-xs text-slate-500">Lowest qualifying deposit</span>
+                <span className="text-xs text-slate-500">Progress range start</span>
               </article>
               <article className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Maximum deposit</p>
                 <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.maxDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} {selectedDetail.currency || "USD"}</p>
-                <span className="text-xs text-slate-500">Highest qualifying deposit</span>
+                <span className="text-xs text-slate-500">Cumulative completion target</span>
               </article>
               <article className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Profit withdrawal eligibility</p>

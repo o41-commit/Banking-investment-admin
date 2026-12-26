@@ -94,7 +94,6 @@ export const adminApi = {
   updatePlan(id: string, input: Record<string, unknown>) { return request(`/plans/${id}`, { method: "PATCH", body: JSON.stringify(input) }); },
   deletePlan(id: string) { return request(`/plans/${id}`, { method: "DELETE" }); },
   async deposits() { const result = await listRequest<Record<string, unknown>>("/deposits?limit=100"); return result.items.map(mapMoneyRequest); },
-  updateDepositAmount(id: string, input: { amount: number; expectedAmount: number; reason: string }) { return request(`/deposits/${id}/amount`, { method: "PATCH", body: JSON.stringify(input) }); },
   approveDeposit(id: string) { return request(`/deposits/${id}/approve`, { method: "POST", body: JSON.stringify({}) }); },
   rejectDeposit(id: string, adminNotes?: string) { return request(`/deposits/${id}/reject`, { method: "POST", body: JSON.stringify({ adminNotes }) }); },
   async withdrawals() { const result = await listRequest<Record<string, unknown>>("/withdrawals?limit=100"); return result.items.map(mapMoneyRequest); },
