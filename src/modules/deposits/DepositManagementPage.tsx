@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2, FileText, XCircle } from "lucide-react";
+import { CheckCircle2, FileText, Pencil, XCircle } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { DataTable, type Column } from "@/shared/components/DataTable";
@@ -26,6 +26,11 @@ const statusTone: Record<TransactionStatus, StatusTone> = {
 export function DepositManagementPage() {
   const [rows, setRows] = useState<MoneyRequest[]>([]);
   const [selected, setSelected] = useState<MoneyRequest | null>(null);
+  const [editing, setEditing] = useState<MoneyRequest | null>(null);
+  const [amount, setAmount] = useState("");
+  const [reason, setReason] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -134,6 +139,34 @@ export function DepositManagementPage() {
     downloadCsv(headers, csvRows, "deposits.csv");
   }
 
+  function openEdit(row: MoneyRequest) {
+    setEditing(row);
+    setAmount(String(row.amount));
+    setReason("");
+    setEditError(null);
+  }
+
+  async function saveAmount() {
+    if (!editing || saving) return;
+    const next = Number(amount);
+    if (!amount.trim() || !Number.isFinite(next) || next <= 0 || next === editing.amount || reason.trim().length < 3) {
+      setEditError("Enter a different positive amount and a reason of at least three characters.");
+      return;
+    }
+    setSaving(true);
+    setEditError(null);
+    try {
+      await adminApi.updateDepositAmount(editing.id, { amount: next, expectedAmount: editing.amount, reason: reason.trim() });
+      setEditing(null);
+      setError(null);
+      loadDeposits();
+    } catch (caught) {
+      setEditError(caught instanceof Error ? caught.message : "Unable to update deposit");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   async function setStatus(row: MoneyRequest, status: TransactionStatus) {
     setError(null);
     try {
@@ -175,6 +208,11 @@ export function DepositManagementPage() {
         searchPlaceholder="Search deposits by user, hash, asset, status"
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
+            {(row.status === "pending" || row.status === "approved") && (
+              <Button variant="ghost" className="size-9 p-0" aria-label="Edit deposit amount" onClick={() => openEdit(row)}>
+                <Pencil size={16} />
+              </Button>
+            )}
             <Button
               variant="ghost"
               className="size-9 p-0"
@@ -194,6 +232,22 @@ export function DepositManagementPage() {
           </div>
         )}
       />
+      <Modal open={Boolean(editing)} title="Edit deposit amount" onClose={() => { if (!saving) setEditing(null); }}>
+        {editing && <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void saveAmount(); }}>
+          <p className="text-sm text-slate-600">{editing.user} · {editing.status} · Current amount {editing.amount} {editing.asset}</p>
+          <label className="block">
+            <span className="label mb-2 block">New amount ({editing.asset})</span>
+            <input className="input" type="number" step="any" min="0" required value={amount} onChange={(event) => setAmount(event.target.value)} />
+          </label>
+          <label className="block">
+            <span className="label mb-2 block">Reason for correction</span>
+            <textarea className="input min-h-24" required minLength={3} maxLength={1000} value={reason} onChange={(event) => setReason(event.target.value)} />
+          </label>
+          <p className="text-sm text-slate-600">{editing.status === "approved" ? "The difference will adjust the available balance and be recorded in transaction history." : "The corrected amount will be used when the deposit is approved."}</p>
+          {editError && <p role="alert" className="text-sm text-red-700">{editError}</p>}
+          <Button type="submit" className="w-full" disabled={saving}>{saving ? "Saving…" : "Save amount"}</Button>
+        </form>}
+      </Modal>
       <Modal
         open={Boolean(selected)}
         title="Reject deposit"

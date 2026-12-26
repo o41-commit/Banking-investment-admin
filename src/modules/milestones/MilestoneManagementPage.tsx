@@ -367,7 +367,7 @@ export function MilestoneManagementPage() {
                 </button>
               </div>
               <p className="mt-1 text-xs font-normal text-slate-500">
-                Select the currency used to define this milestone's minimum and maximum deposit.
+                Select the fiat currency for the deposit range. Milestones evaluate stored deposit amounts as USD.
               </p>
             </fieldset>
 
