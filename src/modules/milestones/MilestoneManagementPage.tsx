@@ -14,6 +14,7 @@ type Milestone = {
   description?: string;
   minDeposit: number;
   maxDeposit: number;
+  currency: "USD" | "EUR";
   requiredTotalDeposit?: number;
   withdrawalEligibilityPercent: number;
   sortOrder: number;
@@ -27,6 +28,7 @@ const blank = {
   description: "",
   minDeposit: "",
   maxDeposit: "",
+  currency: "USD" as "USD" | "EUR",
   withdrawalEligibilityPercent: "0",
   sortOrder: "0",
   enabled: true,
@@ -67,6 +69,7 @@ export function MilestoneManagementPage() {
       description: item.description || "",
       minDeposit: String(item.minDeposit ?? item.requiredTotalDeposit ?? ""),
       maxDeposit: String(item.maxDeposit ?? item.requiredTotalDeposit ?? ""),
+      currency: item.currency === "EUR" ? "EUR" : "USD",
       withdrawalEligibilityPercent: String(item.withdrawalEligibilityPercent),
       sortOrder: String(item.sortOrder ?? 0),
       enabled: item.enabled,
@@ -90,6 +93,7 @@ export function MilestoneManagementPage() {
       description: form.description.trim(),
       minDeposit: Number(form.minDeposit),
       maxDeposit: Number(form.maxDeposit),
+      currency: form.currency,
       withdrawalEligibilityPercent: Number(form.withdrawalEligibilityPercent),
       sortOrder: Number(form.sortOrder),
       enabled: form.enabled,
@@ -242,7 +246,7 @@ export function MilestoneManagementPage() {
                             {item.description || "No description."}
                           </p>
                           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                            <span>Deposit range: {Number(item.minDeposit ?? item.requiredTotalDeposit ?? 0).toLocaleString()} – {Number(item.maxDeposit ?? item.requiredTotalDeposit ?? 0).toLocaleString()} BTC</span>
+                            <span>Deposit range: {Number(item.minDeposit ?? item.requiredTotalDeposit ?? 0).toLocaleString()} – {Number(item.maxDeposit ?? item.requiredTotalDeposit ?? 0).toLocaleString()} {item.currency || "USD"}</span>
                             <span>
                               Profit eligibility:{" "}
                               {item.withdrawalEligibilityPercent}%
@@ -338,9 +342,38 @@ export function MilestoneManagementPage() {
               />
             </label>
 
+            <fieldset className="block text-sm font-medium text-ink">
+              <legend>Milestone currency</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2" role="group" aria-label="Choose milestone currency">
+                <button
+                  type="button"
+                  aria-pressed={form.currency === "USD"}
+                  onClick={() => setForm((current) => ({ ...current, currency: "USD" }))}
+                  className={form.currency === "USD"
+                    ? "h-11 rounded-md border border-brand bg-brand/10 px-3 text-sm font-semibold text-brand ring-1 ring-brand"
+                    : "h-11 rounded-md border border-line bg-white px-3 text-sm font-medium text-slate-600 hover:border-brand/50"}
+                >
+                  $ US Dollar (USD)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={form.currency === "EUR"}
+                  onClick={() => setForm((current) => ({ ...current, currency: "EUR" }))}
+                  className={form.currency === "EUR"
+                    ? "h-11 rounded-md border border-brand bg-brand/10 px-3 text-sm font-semibold text-brand ring-1 ring-brand"
+                    : "h-11 rounded-md border border-line bg-white px-3 text-sm font-medium text-slate-600 hover:border-brand/50"}
+                >
+                  € Euro (EUR)
+                </button>
+              </div>
+              <p className="mt-1 text-xs font-normal text-slate-500">
+                Select the currency used to define this milestone's minimum and maximum deposit.
+              </p>
+            </fieldset>
+
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <label className="block text-sm font-medium text-ink">
-                Minimum approved deposit (BTC)
+                Minimum approved deposit ({form.currency})
                 <input
                   required
                   type="number"
@@ -356,7 +389,7 @@ export function MilestoneManagementPage() {
 
 
               <label className="block text-sm font-medium text-ink">
-                Maximum approved deposit (BTC)
+                Maximum approved deposit ({form.currency})
                 <input required type="number" min={form.minDeposit || "0"} step="any" value={form.maxDeposit}
                   onChange={(e) => setForm({ ...form, maxDeposit: e.target.value })}
                   className="mt-1.5 h-10 w-full rounded-md border border-line px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15" />
@@ -464,12 +497,12 @@ export function MilestoneManagementPage() {
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
               <article className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Minimum deposit</p>
-                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.minDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} BTC</p>
+                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.minDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} {selectedDetail.currency || "USD"}</p>
                 <span className="text-xs text-slate-500">Lowest qualifying deposit</span>
               </article>
               <article className="rounded-xl border border-line bg-slate-50 p-4">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Maximum deposit</p>
-                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.maxDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} BTC</p>
+                <p className="mt-2 break-words text-lg font-bold text-ink sm:text-xl">{Number(selectedDetail.maxDeposit ?? selectedDetail.requiredTotalDeposit ?? 0).toLocaleString()} {selectedDetail.currency || "USD"}</p>
                 <span className="text-xs text-slate-500">Highest qualifying deposit</span>
               </article>
               <article className="rounded-xl border border-line bg-slate-50 p-4">
