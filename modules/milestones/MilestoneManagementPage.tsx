@@ -342,13 +342,34 @@ export function MilestoneManagementPage() {
               />
             </label>
 
-            <label className="block text-sm font-medium text-ink">
-              Milestone currency
-              <select value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value as "USD" | "EUR" })} className="mt-1.5 h-10 w-full rounded-md border border-line bg-white px-3 text-sm focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15">
-                <option value="USD">US Dollar (USD)</option>
-                <option value="EUR">Euro (EUR)</option>
-              </select>
-            </label>
+            <fieldset className="block text-sm font-medium text-ink">
+              <legend>Milestone currency</legend>
+              <div className="mt-1.5 grid grid-cols-2 gap-2" role="group" aria-label="Choose milestone currency">
+                <button
+                  type="button"
+                  aria-pressed={form.currency === "USD"}
+                  onClick={() => setForm((current) => ({ ...current, currency: "USD" }))}
+                  className={form.currency === "USD"
+                    ? "h-11 rounded-md border border-brand bg-brand/10 px-3 text-sm font-semibold text-brand ring-1 ring-brand"
+                    : "h-11 rounded-md border border-line bg-white px-3 text-sm font-medium text-slate-600 hover:border-brand/50"}
+                >
+                  $ US Dollar (USD)
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={form.currency === "EUR"}
+                  onClick={() => setForm((current) => ({ ...current, currency: "EUR" }))}
+                  className={form.currency === "EUR"
+                    ? "h-11 rounded-md border border-brand bg-brand/10 px-3 text-sm font-semibold text-brand ring-1 ring-brand"
+                    : "h-11 rounded-md border border-line bg-white px-3 text-sm font-medium text-slate-600 hover:border-brand/50"}
+                >
+                  € Euro (EUR)
+                </button>
+              </div>
+              <p className="mt-1 text-xs font-normal text-slate-500">
+                Select the currency used to define this milestone's minimum and maximum deposit.
+              </p>
+            </fieldset>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
               <label className="block text-sm font-medium text-ink">
