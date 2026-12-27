@@ -52,6 +52,7 @@ export function UserManagementPage() {
   const [viewUserLoading, setViewUserLoading] = useState(false);
   const [kycQueueOpen, setKycQueueOpen] = useState(false);
   const [balance, setBalance] = useState("");
+  const [approvedDepositBalance, setApprovedDepositBalance] = useState("");
   const [statusFilter, setStatusFilter] = useState<UserStatus | "all">("all");
   const [kycStatusFilter, setKycStatusFilter] = useState<KycStatus | "all">(
     "pending",
@@ -185,8 +186,12 @@ export function UserManagementPage() {
           reason: "Admin dashboard balance adjustment",
         });
       }
+      if (next.approvedDepositBalance !== undefined) {
+        await adminApi.editApprovedDepositBalance(selectedUser.id, next.approvedDepositBalance);
+      }
       setSelectedUser(null);
       setBalance("");
+      setApprovedDepositBalance("");
       loadUsers();
     } catch (caught) {
       setError(
@@ -336,6 +341,7 @@ export function UserManagementPage() {
                   onClick={() => {
                     setSelectedUser(row);
                     setBalance(String(row.balance));
+                    setApprovedDepositBalance(String(row.approvedDepositBalance ?? 0));
                   }}
                 >
                   <Edit3 size={16} />
@@ -492,6 +498,7 @@ export function UserManagementPage() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                   ["Wallet balance", formatCurrency(viewUser.balance)],
+                  ["Approved deposits (BTC)", `${Number(viewUser.approvedDepositBalance ?? 0).toLocaleString("en-US", { maximumFractionDigits: 8 })} BTC`],
                   ["Total invested", formatCurrency(viewUser.invested)],
                   ["Referrals", String(viewUser.referrals)],
                   ["Account status", viewUser.status],
@@ -553,12 +560,12 @@ export function UserManagementPage() {
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="min-w-0">
-              <span className="label mb-2 block">Wallet balance</span>
-              <input
-                className="input w-full"
-                value={balance}
-                onChange={(event) => setBalance(event.target.value)}
-              />
+              <span className="label mb-2 block">Wallet balance (BTC)</span>
+              <input className="input w-full" type="number" min="0" step="any" value={balance} onChange={(event) => setBalance(event.target.value)} />
+            </label>
+            <label className="min-w-0">
+              <span className="label mb-2 block">Approved deposit balance (BTC)</span>
+              <input className="input w-full" type="number" min="0" step="any" value={approvedDepositBalance} onChange={(event) => setApprovedDepositBalance(event.target.value)} />
             </label>
             <label className="min-w-0">
               <span className="label mb-2 block">KYC decision</span>
@@ -590,7 +597,15 @@ export function UserManagementPage() {
               Approve KYC
             </Button>
             <Button
-              onClick={() => void updateUser({ balance: Number(balance) || 0 })}
+              onClick={() => {
+                const walletAmount = Number(balance);
+                const approvedAmount = Number(approvedDepositBalance);
+                if (!balance.trim() || !approvedDepositBalance.trim() || !Number.isFinite(walletAmount) || walletAmount < 0 || !Number.isFinite(approvedAmount) || approvedAmount < 0) {
+                  setError("Enter valid non-negative amounts for both balances.");
+                  return;
+                }
+                void updateUser({ balance: walletAmount, approvedDepositBalance: approvedAmount });
+              }}
               className="w-full justify-center"
             >
               Save changes
