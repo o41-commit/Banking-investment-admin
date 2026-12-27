@@ -40,7 +40,7 @@ function formatCurrencyValue(value: number) { return new Intl.NumberFormat("en-U
 function formatUser(user: unknown) { if (!user || typeof user !== "object") return "Unknown user"; const record = user as { name?: string; email?: string }; return record.name ?? record.email ?? "Unknown user"; }
 function userIdOf(user: unknown) { if (!user || typeof user !== "object") return undefined; return idOf(user as { _id?: string; id?: string }); }
 function mapMoneyRequest(item: Record<string, unknown>): MoneyRequest { return { id: idOf(item), user: formatUser(item.user), amount: Number(item.amount ?? 0), asset: (item.asset as MoneyRequest["asset"]) ?? "BTC", status: (item.status as MoneyRequest["status"]) ?? "pending", txHash: item.txHash as string | undefined, wallet: (item.destinationAddress as string | undefined) ?? (typeof item.wallet === "string" ? item.wallet : undefined), riskScore: Number(item.riskScore ?? 0), createdAt: formatDate(item.createdAt as string | undefined) }; }
-function mapUser(item: Record<string, unknown>): ManagedUser {
+function mapUser(item: Record<string, unknown>, btcUsdRate = 0, investedBtc = 0): ManagedUser {
   const balances = Array.isArray(item.balances) ? item.balances as Array<{ available?: number }> : [];
   const profile = item.profile && typeof item.profile === "object" ? item.profile as Record<string, unknown> : {};
   const kycRecord = item.kyc && typeof item.kyc === "object" ? item.kyc as Record<string, unknown> : {};
@@ -54,8 +54,9 @@ function mapUser(item: Record<string, unknown>): ManagedUser {
     id: idOf(item), name: String(value(item.name, "Unnamed user")), email: String(value(item.email, "")),
     status: (item.status as ManagedUser["status"]) ?? "pending", kyc: kycStatus,
     balance: balances.reduce((total, balance) => total + Number(balance.available ?? 0), 0),
+    balanceUsd: balances.reduce((total, balance) => total + Number(balance.available ?? 0), 0) * btcUsdRate,
     approvedDepositBalance: Number(item.approvedDepositBalance ?? 0),
-    invested: 0, referrals: 0, joinedAt: formatDate(item.createdAt as string | undefined),
+    invested: investedBtc, investedUsd: investedBtc * btcUsdRate, referrals: 0, joinedAt: formatDate(item.createdAt as string | undefined),
     lastSeen: formatDate(item.lastLoginAt as string | undefined), phone: String(value(item.phone, profile.phone, "")),
     country: String(value(profile.country, item.country, "")), currency: String(value(profile.currency, item.currency, "")),
     address: String(value(profile.address, item.address, "")), sourceOfFunds: String(value(profile.sourceOfFunds, item.sourceOfFunds, "")),
@@ -82,8 +83,41 @@ export const adminApi = {
   async updateMyProfile(input: { name?: string; email?: string }) { const profile = await request<Record<string, unknown>>("/admin/me", { method: "PATCH", body: JSON.stringify(input) }); const current = getStoredSession(); if (current) saveStoredSession({ ...current, name: String(profile.name ?? current.name ?? ""), email: String(profile.email ?? current.email ?? "") }); return profile; },
   async changePassword(input: { currentPassword: string; newPassword: string }) { await request("/auth/change-password", { method: "POST", body: JSON.stringify(input) }); clearStoredSession(); },
   async dashboard(): Promise<{ metrics: DashboardMetric[]; chartPoints: ChartPoint[]; activities: Activity[] }> { const [overview, daily, logs] = await Promise.all([request<{ totalUsers: number; totalDeposits: number; totalWithdrawals: number; activeInvestments: number; pendingApprovals: number; revenue: number }>("/analytics/overview"), request<Array<{ _id?: { day?: string; type?: string }; total?: number }>>("/analytics/daily?days=7"), listRequest<Record<string, unknown>>("/admin/logs?limit=8")]); return { metrics: [{ label: "Total Users", value: overview.totalUsers, change: 0 }, { label: "Total Deposits", value: overview.totalDeposits, change: 0, currency: "USD" }, { label: "Total Withdrawals", value: overview.totalWithdrawals, change: 0, currency: "USD" }, { label: "Active Investments", value: overview.activeInvestments, change: 0 }, { label: "Pending Approvals", value: overview.pendingApprovals, change: 0 }, { label: "Revenue", value: overview.revenue, change: 0, currency: "USD" }], chartPoints: mapDailySeries(daily), activities: logs.items.map(mapActivity) }; },
-  async users() { const result = await listRequest<Record<string, unknown>>("/users?limit=100"); return result.items.map(mapUser); },
-  async userDetails(id: string) { const item = await request<Record<string, unknown>>(`/users/${id}`); return mapUser(item); },
+  async users() {
+    const [result, quote] = await Promise.all([
+      listRequest<Record<string, unknown>>("/users?limit=100"),
+      this.adminBtcUsdRate()
+    ]);
+    const firstPage = await listRequest<Record<string, unknown>>("/investments?limit=100&page=1");
+    const allInvestments = [...firstPage.items];
+    const pages = Math.ceil(firstPage.total / 100);
+    for (let page = 2; page <= pages; page += 1) {
+      const nextPage = await listRequest<Record<string, unknown>>(`/investments?limit=100&page=${page}`);
+      allInvestments.push(...nextPage.items);
+    }
+    const investedByUser = new Map<string, number>();
+    for (const investment of allInvestments) {
+      if (investment.status === "cancelled") continue;
+      const userId = userIdOf(investment.user);
+      if (!userId) continue;
+      investedByUser.set(userId, (investedByUser.get(userId) ?? 0) + Number(investment.amount ?? 0));
+    }
+    return result.items.map((item) => {
+      const id = idOf(item);
+      return mapUser(item, quote.rate, investedByUser.get(id) ?? 0);
+    });
+  },
+  async userDetails(id: string) {
+    const [item, investments, quote] = await Promise.all([
+      request<Record<string, unknown>>(`/users/${id}`),
+      request<Record<string, unknown>[]>(`/users/${id}/investments`),
+      this.adminBtcUsdRate()
+    ]);
+    const investedBtc = investments
+      .filter((investment) => investment.status !== "cancelled")
+      .reduce((total, investment) => total + Number(investment.amount ?? 0), 0);
+    return mapUser(item, quote.rate, investedBtc);
+  },
   async kycQueue() { const result = await listRequest<Record<string, unknown>>("/users/kyc?limit=100"); return result.items.map(mapKyc); },
   reviewKyc(id: string, input: { status: "approved" | "rejected"; rejectionReason?: string }) { return request(`/users/kyc/${id}/review`, { method: "PATCH", body: JSON.stringify(input) }); },
   updateUserStatus(id: string, status: ManagedUser["status"]) { return request(`/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }); },
