@@ -19,7 +19,6 @@ type DataTableProps<T extends { id: string }> = {
   searchPlaceholder?: string;
   filters?: React.ReactNode;
   rowActions?: (row: T) => React.ReactNode;
-  responsive?: boolean;
 };
 
 export function DataTable<T extends { id: string }>({
@@ -27,8 +26,7 @@ export function DataTable<T extends { id: string }>({
   columns,
   searchPlaceholder = "Search",
   filters,
-  rowActions,
-  responsive = false
+  rowActions
 }: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -69,28 +67,7 @@ export function DataTable<T extends { id: string }>({
         {filters ? <div className="flex flex-wrap items-center gap-2">{filters}</div> : null}
       </div>
 
-      {responsive ? (
-        <div className="grid gap-3 p-3 md:hidden">
-          {visibleRows.map((row) => (
-            <article key={row.id} className="min-w-0 rounded-xl border border-line bg-white p-3 shadow-sm">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-3">
-                {columns.map((column) => (
-                  <div key={String(column.key)} className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{column.header}</p>
-                    <div className="mt-1 break-words text-sm text-slate-700">
-                      {column.render ? column.render(row) : String((row as Record<string, unknown>)[String(column.key)] ?? "—")}
-                    </div>
-                  </div>
-                ))}
-              </div>
-              {rowActions ? <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-line pt-3">{rowActions(row)}</div> : null}
-            </article>
-          ))}
-          {visibleRows.length === 0 ? <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-slate-500">No records found.</p> : null}
-        </div>
-      ) : null}
-
-      <div className={responsive ? "hidden overflow-x-auto md:block" : "overflow-x-auto"}>
+      <div className="overflow-x-auto">
         <table className="min-w-full divide-y divide-line text-sm">
           <thead className="bg-slate-50">
             <tr>

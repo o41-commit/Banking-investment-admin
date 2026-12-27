@@ -69,23 +69,10 @@ export type ManagedUser = {
   status: UserStatus;
   kyc: KycStatus;
   balance: number;
-  approvedDepositBalance: number;
   invested: number;
   referrals: number;
   joinedAt: string;
   lastSeen: string;
-  phone?: string;
-  country?: string;
-  currency?: string;
-  address?: string;
-  sourceOfFunds?: string;
-  dateOfBirth?: string;
-  kycFiles?: string[];
-  kycDocumentType?: string;
-  kycDocumentNumber?: string;
-  kycCountry?: string;
-  kycRejectionReason?: string;
-  createdAt?: string;
 };
 
 export type KycReviewRecord = {
@@ -123,11 +110,6 @@ export type InvestmentRecord = {
   user: string;
   userEmail: string;
   plan: string;
-  planDescription?: string;
-  durationDays?: number;
-  compounding: boolean;
-  fixedReturnAmount: number;
-  lastRoiAt?: string;
   amount: number;
   asset: "BTC";
   roiType: "daily" | "fixed";
