@@ -69,6 +69,7 @@ export type ManagedUser = {
   status: UserStatus;
   kyc: KycStatus;
   balance: number;
+  approvedDepositBalance: number;
   invested: number;
   referrals: number;
   joinedAt: string;
