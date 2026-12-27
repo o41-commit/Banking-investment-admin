@@ -88,6 +88,7 @@ export const adminApi = {
   reviewKyc(id: string, input: { status: "approved" | "rejected"; rejectionReason?: string }) { return request(`/users/kyc/${id}/review`, { method: "PATCH", body: JSON.stringify(input) }); },
   updateUserStatus(id: string, status: ManagedUser["status"]) { return request(`/users/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }); },
   deleteUser(id: string) { return request(`/users/${id}`, { method: "DELETE" }); },
+  async adminBtcUsdRate() { return request<{ baseCurrency: string; currency: string; rate: number }>("/users/admin/btc-usd-rate"); },
   editUserBalance(id: string, input: { asset: string; amount: number; reason: string }) { return request(`/users/${id}/balance`, { method: "PATCH", body: JSON.stringify(input) }); },
   editApprovedDepositBalance(id: string, amount: number) { return request(`/users/${id}/approved-deposit-balance`, { method: "PATCH", body: JSON.stringify({ amount }) }); },
   async plans() { const items = await request<Record<string, unknown>[]>("/plans?includeDisabled=true"); return items.map(mapPlan); },
