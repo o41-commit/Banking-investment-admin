@@ -179,15 +179,17 @@ export function UserManagementPage() {
   async function updateUser(next: Partial<ManagedUser>) {
     if (!selectedUser) return;
     try {
+      // Save the absolute approved-deposit figure first. If the wallet adjustment then fails,
+      // retrying this idempotent set operation will not double-adjust the wallet.
+      if (next.approvedDepositBalance !== undefined) {
+        await adminApi.editApprovedDepositBalance(selectedUser.id, next.approvedDepositBalance);
+      }
       if (next.balance !== undefined) {
         await adminApi.editUserBalance(selectedUser.id, {
           asset: "BTC",
           amount: Number(next.balance) - selectedUser.balance,
           reason: "Admin dashboard balance adjustment",
         });
-      }
-      if (next.approvedDepositBalance !== undefined) {
-        await adminApi.editApprovedDepositBalance(selectedUser.id, next.approvedDepositBalance);
       }
       setSelectedUser(null);
       setBalance("");
