@@ -53,6 +53,7 @@ export function UserManagementPage() {
   const [kycQueueOpen, setKycQueueOpen] = useState(false);
   const [balance, setBalance] = useState("");
   const [approvedDepositBalance, setApprovedDepositBalance] = useState("");
+  const [btcUsdRate, setBtcUsdRate] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState<UserStatus | "all">("all");
   const [kycStatusFilter, setKycStatusFilter] = useState<KycStatus | "all">(
     "pending",
@@ -176,24 +177,39 @@ export function UserManagementPage() {
     { key: "lastSeen", header: "Last seen" },
   ];
 
+  async function openEditUser(row: ManagedUser) {
+    try {
+      const quote = await adminApi.adminBtcUsdRate();
+      if (quote.baseCurrency !== "BTC" || quote.currency !== "USD" || !Number.isFinite(quote.rate) || quote.rate <= 0) throw new Error("A valid BTC/USD exchange rate is unavailable.");
+      setBtcUsdRate(quote.rate);
+      setSelectedUser(row);
+      setBalance((Number(row.balance ?? 0) * quote.rate).toFixed(2));
+      setApprovedDepositBalance((Number(row.approvedDepositBalance ?? 0) * quote.rate).toFixed(2));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to load the BTC/USD exchange rate");
+    }
+  }
+
   async function updateUser(next: Partial<ManagedUser>) {
     if (!selectedUser) return;
     try {
       // Save the absolute approved-deposit figure first. If the wallet adjustment then fails,
       // retrying this idempotent set operation will not double-adjust the wallet.
+      if (!btcUsdRate || btcUsdRate <= 0) throw new Error("A valid BTC/USD exchange rate is required.");
       if (next.approvedDepositBalance !== undefined) {
-        await adminApi.editApprovedDepositBalance(selectedUser.id, next.approvedDepositBalance);
+        await adminApi.editApprovedDepositBalance(selectedUser.id, next.approvedDepositBalance / btcUsdRate);
       }
       if (next.balance !== undefined) {
         await adminApi.editUserBalance(selectedUser.id, {
           asset: "BTC",
-          amount: Number(next.balance) - selectedUser.balance,
+          amount: (Number(next.balance) / btcUsdRate) - selectedUser.balance,
           reason: "Admin dashboard balance adjustment",
         });
       }
       setSelectedUser(null);
       setBalance("");
       setApprovedDepositBalance("");
+      setBtcUsdRate(null);
       loadUsers();
     } catch (caught) {
       setError(
@@ -340,11 +356,7 @@ export function UserManagementPage() {
                   variant="ghost"
                   className="size-9 shrink-0 p-0"
                   aria-label="Edit user balance"
-                  onClick={() => {
-                    setSelectedUser(row);
-                    setBalance(String(row.balance));
-                    setApprovedDepositBalance(String(row.approvedDepositBalance ?? 0));
-                  }}
+                  onClick={() => void openEditUser(row)}
                 >
                   <Edit3 size={16} />
                 </Button>
@@ -560,13 +572,14 @@ export function UserManagementPage() {
         onClose={() => setSelectedUser(null)}
       >
         <div className="space-y-4">
+          <p className="text-xs text-slate-500">Enter amounts in USD. The platform converts them to the account BTC balance; the user sees the equivalent in their selected currency.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="min-w-0">
-              <span className="label mb-2 block">Wallet balance (BTC)</span>
+              <span className="label mb-2 block">Wallet balance (USD)</span>
               <input className="input w-full" type="number" min="0" step="any" value={balance} onChange={(event) => setBalance(event.target.value)} />
             </label>
             <label className="min-w-0">
-              <span className="label mb-2 block">Approved deposit balance (BTC)</span>
+              <span className="label mb-2 block">Approved deposit balance (USD)</span>
               <input className="input w-full" type="number" min="0" step="any" value={approvedDepositBalance} onChange={(event) => setApprovedDepositBalance(event.target.value)} />
             </label>
             <label className="min-w-0">
