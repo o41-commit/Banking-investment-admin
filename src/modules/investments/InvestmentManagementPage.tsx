@@ -1,17 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-  ChartCandlestick,
-  Clock3,
-  RefreshCw,
-  TrendingUp,
-  Eye,
-  CalendarDays,
-} from "lucide-react";
+import { ChartCandlestick, Clock3, RefreshCw, TrendingUp } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
-import { Modal } from "@/shared/components/Modal";
 import { DataTable, type Column } from "@/shared/components/DataTable";
 import { MetricCard } from "@/shared/components/MetricCard";
 import { SectionHeader } from "@/shared/components/SectionHeader";
@@ -22,18 +14,14 @@ import type { InvestmentRecord, StatusTone } from "@/shared/types";
 const statusTone: Record<InvestmentRecord["status"], StatusTone> = {
   active: "success",
   matured: "info",
-  cancelled: "danger",
+  cancelled: "danger"
 };
 
 export function InvestmentManagementPage() {
   const [rows, setRows] = useState<InvestmentRecord[]>([]);
-  const [statusFilter, setStatusFilter] = useState<
-    InvestmentRecord["status"] | "all"
-  >("active");
+  const [statusFilter, setStatusFilter] = useState<InvestmentRecord["status"] | "all">("active");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [selectedInvestment, setSelectedInvestment] =
-    useState<InvestmentRecord | null>(null);
 
   async function loadInvestments() {
     setLoading(true);
@@ -41,9 +29,7 @@ export function InvestmentManagementPage() {
       setRows(await adminApi.investments());
       setError(null);
     } catch (caught) {
-      setError(
-        caught instanceof Error ? caught.message : "Unable to load investments",
-      );
+      setError(caught instanceof Error ? caught.message : "Unable to load investments");
     } finally {
       setLoading(false);
     }
@@ -56,26 +42,18 @@ export function InvestmentManagementPage() {
   }, []);
 
   const filteredRows = useMemo(
-    () =>
-      statusFilter === "all"
-        ? rows
-        : rows.filter((row) => row.status === statusFilter),
-    [rows, statusFilter],
+    () => (statusFilter === "all" ? rows : rows.filter((row) => row.status === statusFilter)),
+    [rows, statusFilter]
   );
 
   const stats = useMemo(() => {
     const active = rows.filter((row) => row.status === "active");
-    const activeInvestors = new Set(
-      active.map((row) => row.userEmail || row.user),
-    ).size;
+    const activeInvestors = new Set(active.map((row) => row.userEmail || row.user)).size;
     return {
       activeInvestors,
       totalInvested: active.reduce((total, row) => total + row.amount, 0),
-      accruedProfit: active.reduce(
-        (total, row) => total + row.accruedProfit,
-        0,
-      ),
-      dailyReturn: active.reduce((total, row) => total + row.dailyReturn, 0),
+      accruedProfit: active.reduce((total, row) => total + row.accruedProfit, 0),
+      dailyReturn: active.reduce((total, row) => total + row.dailyReturn, 0)
     };
   }, [rows]);
 
@@ -85,229 +63,55 @@ export function InvestmentManagementPage() {
       header: "User",
       sortable: true,
       render: (row) => (
-        <div className="min-w-[160px]">
+        <div>
           <p className="font-semibold text-ink">{row.user}</p>
-          <p className="break-all text-xs text-slate-500">
-            {row.userEmail || "No email"}
-          </p>
+          <p className="text-xs text-slate-500">{row.userEmail || "No email"}</p>
         </div>
-      ),
+      )
     },
     { key: "plan", header: "Plan", sortable: true },
-    {
-      key: "amount",
-      header: "Invested",
-      sortable: true,
-      render: (row) => (
-        <span className="whitespace-nowrap">
-          {formatCurrency(row.amount)} {row.asset}
-        </span>
-      ),
-    },
+    { key: "amount", header: "Invested", sortable: true, render: (row) => `${formatCurrency(row.amount)} ${row.asset}` },
     { key: "roiDisplay", header: "Daily ROI", sortable: true },
-    {
-      key: "dailyReturn",
-      header: "Daily earning",
-      sortable: true,
-      render: (row) => (
-        <span className="whitespace-nowrap">
-          {formatCurrency(row.dailyReturn)}
-        </span>
-      ),
-    },
-    {
-      key: "accruedProfit",
-      header: "Earned",
-      sortable: true,
-      render: (row) => (
-        <span className="whitespace-nowrap">
-          {formatCurrency(row.accruedProfit)}
-        </span>
-      ),
-    },
-    {
-      key: "totalReturn",
-      header: "Return so far",
-      sortable: true,
-      render: (row) => (
-        <span className="whitespace-nowrap font-semibold text-ink">
-          {formatCurrency(row.totalReturn)}
-        </span>
-      ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (row) => (
-        <StatusBadge tone={statusTone[row.status]}>{row.status}</StatusBadge>
-      ),
-    },
-    {
-      key: "maturesAt",
-      header: "Ends",
-      render: (row) => (
-        <span className="whitespace-nowrap">{row.maturesAt}</span>
-      ),
-    },
+    { key: "dailyReturn", header: "Daily earning", sortable: true, render: (row) => formatCurrency(row.dailyReturn) },
+    { key: "accruedProfit", header: "Earned", sortable: true, render: (row) => formatCurrency(row.accruedProfit) },
+    { key: "totalReturn", header: "Return so far", sortable: true, render: (row) => formatCurrency(row.totalReturn) },
+    { key: "status", header: "Status", render: (row) => <StatusBadge tone={statusTone[row.status]}>{row.status}</StatusBadge> },
+    { key: "maturesAt", header: "Ends" }
   ];
 
   return (
-    <div className="min-w-0 space-y-4 sm:space-y-6">
+    <div className="space-y-6">
       <SectionHeader
         eyebrow="Investment monitoring"
         title="Active plans, user earnings, maturity dates, and profit tracking"
         actions={
-          <Button
-            variant="secondary"
-            icon={<RefreshCw size={17} />}
-            onClick={() => void loadInvestments()}
-            disabled={loading}
-            className="w-full justify-center sm:w-auto"
-          >
+          <Button variant="secondary" icon={<RefreshCw size={17} />} onClick={() => void loadInvestments()} disabled={loading}>
             {loading ? "Refreshing..." : "Refresh"}
           </Button>
         }
       />
+      {error ? <p className="rounded-md bg-red-50 p-3 text-sm font-semibold text-red-700">{error}</p> : null}
 
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm font-semibold text-red-700"
-        >
-          {error}
-        </p>
-      ) : null}
-
-      {/* Responsive Metrics Grid */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-4">
-        <MetricCard
-          label="Active Investors"
-          value={stats.activeInvestors}
-          change={0}
-          icon={<ChartCandlestick size={18} />}
-        />
-        <MetricCard
-          label="Active Capital"
-          value={stats.totalInvested}
-          change={0}
-          currency="USD"
-          icon={<TrendingUp size={18} />}
-        />
-        <MetricCard
-          label="Accrued Earnings"
-          value={stats.accruedProfit}
-          change={0}
-          currency="USD"
-          icon={<TrendingUp size={18} />}
-        />
-        <MetricCard
-          label="Daily ROI Due"
-          value={stats.dailyReturn}
-          change={0}
-          currency="USD"
-          icon={<Clock3 size={18} />}
-        />
+      <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <MetricCard label="Active Investors" value={stats.activeInvestors} change={0} icon={<ChartCandlestick size={18} />} />
+        <MetricCard label="Active Capital" value={stats.totalInvested} change={0} currency="USD" icon={<TrendingUp size={18} />} />
+        <MetricCard label="Accrued Earnings" value={stats.accruedProfit} change={0} currency="USD" icon={<TrendingUp size={18} />} />
+        <MetricCard label="Daily ROI Due" value={stats.dailyReturn} change={0} currency="USD" icon={<Clock3 size={18} />} />
       </section>
 
-      {/* Scrollable Table Container */}
-      <div className="min-w-0 overflow-hidden rounded-xl border border-line bg-white shadow-xs">
-        <div className="w-full overflow-x-auto">
-          <DataTable
-            rows={filteredRows}
-            columns={columns}
-            searchPlaceholder="Search investments by user, plan, amount, status"
-            rowActions={(row) => (
-              <Button
-                variant="secondary"
-                className="shrink-0 whitespace-nowrap"
-                onClick={() => setSelectedInvestment(row)}
-                icon={<Eye size={15} />}
-              >
-                View details
-              </Button>
-            )}
-            filters={
-              <select
-                className="input w-full sm:w-44"
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(
-                    event.target.value as InvestmentRecord["status"] | "all",
-                  )
-                }
-              >
-                <option value="active">Active</option>
-                <option value="matured">Matured</option>
-                <option value="cancelled">Cancelled</option>
-                <option value="all">All statuses</option>
-              </select>
-            }
-          />
-        </div>
-      </div>
-
-      <Modal
-        open={Boolean(selectedInvestment)}
-        title={selectedInvestment?.plan ?? "Investment details"}
-        onClose={() => setSelectedInvestment(null)}
-        className="max-w-3xl"
-      >
-        {selectedInvestment ? (
-          <>
-            <div className="mb-4 flex min-w-0 items-center gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
-                <TrendingUp size={20} />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[.16em] text-brand">Investment record</p>
-                <p className="break-words text-sm font-semibold text-ink">{selectedInvestment.user}</p>
-                <p className="break-all text-xs text-slate-500">{selectedInvestment.userEmail}</p>
-              </div>
-              <div className="ml-auto shrink-0">
-                <StatusBadge tone={statusTone[selectedInvestment.status]}>{selectedInvestment.status}</StatusBadge>
-              </div>
-            </div>
-            <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Investment overview</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                ["Principal invested", `${formatCurrency(selectedInvestment.amount)} ${selectedInvestment.asset}`],
-                ["Accrued profit", `${formatCurrency(selectedInvestment.accruedProfit)} ${selectedInvestment.asset}`],
-                ["Profit already paid", `${formatCurrency(selectedInvestment.paidProfit)} ${selectedInvestment.asset}`],
-                ["Total return so far", `${formatCurrency(selectedInvestment.totalReturn)} ${selectedInvestment.asset}`],
-                ["Investment duration", `${selectedInvestment.durationDays ?? "—"} days`],
-                ["Fixed daily return", `${formatCurrency(selectedInvestment.fixedReturnAmount)} ${selectedInvestment.asset}`],
-                ["Daily earning", `${formatCurrency(selectedInvestment.dailyReturn)} ${selectedInvestment.asset}`],
-                ["Daily ROI", selectedInvestment.roiDisplay],
-              ].map(([label, value]) => (
-                <article key={label} className="min-w-0 rounded-xl border border-line bg-slate-50 p-3.5 sm:p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</p>
-                  <p className="mt-1.5 break-words text-base font-bold text-ink sm:mt-2 sm:text-lg">{value}</p>
-                </article>
-              ))}
-            </div>
-            <div className="mt-4 rounded-xl border border-line p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Investment timeline</p>
-              <div className="mt-3 grid gap-4 sm:mt-4 sm:grid-cols-2">
-                <div className="flex items-center gap-3">
-                  <CalendarDays className="shrink-0 text-brand" size={18} />
-                  <div className="min-w-0"><p className="text-xs text-slate-500">Started</p><p className="break-words text-sm font-semibold text-ink">{selectedInvestment.startsAt}</p></div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <Clock3 className="shrink-0 text-brand" size={18} />
-                  <div className="min-w-0"><p className="text-xs text-slate-500">Maturity</p><p className="break-words text-sm font-semibold text-ink">{selectedInvestment.maturesAt}</p></div>
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <div className="min-w-0 rounded-xl border border-line p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Record created</p><p className="mt-2 break-words text-sm font-semibold text-ink">{selectedInvestment.createdAt}</p></div>
-              <div className="min-w-0 rounded-xl border border-line p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Investment reference</p><p className="mt-2 break-all text-sm font-semibold text-ink">{selectedInvestment.id}</p></div>
-            </div>
-            <div className="mt-5 flex justify-end border-t border-line pt-4">
-              <Button variant="secondary" className="w-full justify-center sm:w-auto" onClick={() => setSelectedInvestment(null)}>Close details</Button>
-            </div>
-          </>
-        ) : null}
-      </Modal>
+      <DataTable
+        rows={filteredRows}
+        columns={columns}
+        searchPlaceholder="Search investments by user, plan, amount, status"
+        filters={
+          <select className="input w-44" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as InvestmentRecord["status"] | "all")}>
+            <option value="active">Active</option>
+            <option value="matured">Matured</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="all">All statuses</option>
+          </select>
+        }
+      />
     </div>
   );
 }
