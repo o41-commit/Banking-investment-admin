@@ -19,6 +19,7 @@ type DataTableProps<T extends { id: string }> = {
   searchPlaceholder?: string;
   filters?: React.ReactNode;
   rowActions?: (row: T) => React.ReactNode;
+  mobileCard?: (row: T) => React.ReactNode;
 };
 
 export function DataTable<T extends { id: string }>({
@@ -26,7 +27,8 @@ export function DataTable<T extends { id: string }>({
   columns,
   searchPlaceholder = "Search",
   filters,
-  rowActions
+  rowActions,
+  mobileCard
 }: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -67,7 +69,14 @@ export function DataTable<T extends { id: string }>({
         {filters ? <div className="flex flex-wrap items-center gap-2">{filters}</div> : null}
       </div>
 
-      <div className="overflow-x-auto">
+      {mobileCard && <div className="grid gap-3 p-3 md:hidden">
+        {visibleRows.map(row => <article key={row.id} className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          {mobileCard(row)}
+          {rowActions && <div className="mt-3 border-t border-slate-100 pt-3">{rowActions(row)}</div>}
+        </article>)}
+        {!visibleRows.length && <p className="p-4 text-sm text-slate-500">No records found.</p>}
+      </div>}
+      <div className={cn("overflow-x-auto", mobileCard && "hidden md:block")}>
         <table className="min-w-full divide-y divide-line text-sm">
           <thead className="bg-slate-50">
             <tr>

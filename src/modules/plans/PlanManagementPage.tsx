@@ -1,19 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Pencil, Plus, Power, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { adminApi } from "@/services/adminApi";
 import { Button } from "@/shared/components/Button";
 import { DataTable, type Column } from "@/shared/components/DataTable";
 import { Modal } from "@/shared/components/Modal";
 import { SectionHeader } from "@/shared/components/SectionHeader";
 import { StatusBadge } from "@/shared/components/StatusBadge";
-import { formatCurrency } from "@/shared/lib/utils";
+import { formatAccountCurrency, formatCurrency } from "@/shared/lib/utils";
 import type { InvestmentPlan } from "@/shared/types";
 
 export function PlanManagementPage() {
   const [plans, setPlans] = useState<InvestmentPlan[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
+  const [detailPlan, setDetailPlan] = useState<InvestmentPlan | null>(null);
   const [editingPlan, setEditingPlan] = useState<InvestmentPlan | null>(null);
   const [roiType, setRoiType] = useState<InvestmentPlan["roiType"]>("daily");
   const [error, setError] = useState<string | null>(null);
@@ -158,6 +159,7 @@ export function PlanManagementPage() {
         searchPlaceholder="Search plans, ROI, duration, compounding"
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
+            <Button variant="ghost" className="size-9 p-0" aria-label="View plan details" onClick={() => setDetailPlan(row)}><Eye size={16} /></Button>
             <Button
               variant="ghost"
               className="size-9 p-0"
@@ -187,6 +189,30 @@ export function PlanManagementPage() {
           </div>
         )}
       />
+
+      <Modal open={Boolean(detailPlan)} title="Investment plan details" onClose={() => setDetailPlan(null)} className="max-w-xl">
+        {detailPlan && <div className="space-y-4">
+          <div className="rounded-2xl bg-gradient-to-br from-slate-950 to-sky-950 p-5 text-white">
+            <p className="text-xs font-semibold uppercase tracking-wider text-sky-300">Investment plan</p>
+            <h3 className="mt-2 break-words text-2xl font-semibold">{detailPlan.name}</h3>
+            <p className="mt-1 text-sm text-slate-300">{detailPlan.enabled ? "Active" : "Disabled"}</p>
+          </div>
+          {detailPlan.description && <p className="text-sm text-slate-600">{detailPlan.description}</p>}
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {[
+              ["Daily return", detailPlan.roiType === "fixed" ? formatAccountCurrency(detailPlan.fixedReturnAmount) : `${detailPlan.roi}%`],
+              ["Duration", `${detailPlan.durationDays} days`],
+              ["Minimum amount", formatAccountCurrency(detailPlan.minAmount)],
+              ["Maximum amount", formatAccountCurrency(detailPlan.maxAmount)],
+              ["Active investors", String(detailPlan.investors)],
+              ["Active invested total", formatAccountCurrency(detailPlan.tvl)],
+              ["Compounding", detailPlan.compounding ? "Enabled" : "Disabled"]
+            ].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 font-semibold text-slate-900">{value}</dd>
+            </div>)}
+          </dl>
+        </div>}
+      </Modal>
 
       <Modal open={modalOpen} title={editingPlan ? "Edit investment plan" : "Create investment plan"} onClose={closeModal}>
         <form className="grid gap-4 sm:grid-cols-2" onSubmit={savePlan}>

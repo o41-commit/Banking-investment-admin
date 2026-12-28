@@ -72,3 +72,19 @@ textarea:focus-visible {
     @apply text-xs font-semibold uppercase tracking-normal text-slate-500;
   }
 }
+
+/* Native dialogs use the browser's top layer, so the backdrop covers the
+   sidebar, header and page content together. */
+.admin-modal::backdrop {
+  background: rgba(15, 23, 42, 0.52);
+  -webkit-backdrop-filter: blur(9px);
+  backdrop-filter: blur(9px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .admin-modal::backdrop {
+    background: rgba(15, 23, 42, 0.8);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -29,3 +29,12 @@ export function initials(name: string) {
     .map((part) => part[0]?.toUpperCase())
     .join("");
 }
+
+export function formatAccountCurrency(value: number, currency = "USD") {
+  const supported = ["USD", "GBP", "AUD"].includes(currency) ? currency : "USD";
+  return new Intl.NumberFormat(undefined, {
+    style: "currency",
+    currency: supported,
+    maximumFractionDigits: 2
+  }).format(Number.isFinite(value) ? value : 0);
+}

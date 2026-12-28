@@ -69,6 +69,7 @@ export type ManagedUser = {
   status: UserStatus;
   kyc: KycStatus;
   balance: number;
+  currency: string;
   invested: number;
   referrals: number;
   joinedAt: string;
@@ -93,6 +94,7 @@ export type KycReviewRecord = {
 export type InvestmentPlan = {
   id: string;
   name: string;
+  description?: string;
   roi: number;
   roiType: "daily" | "fixed";
   fixedReturnAmount: number;

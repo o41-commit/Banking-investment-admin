@@ -14,6 +14,7 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
+  Milestone as MilestoneIcon,
   PieChart,
   ReceiptText,
   Settings,
@@ -33,6 +34,7 @@ import { adminApi } from "@/services/adminApi";
 const navItems = [
   { href: "/dashboard", label: "Overview", icon: Gauge },
   { href: "/users", label: "Users", icon: Users },
+  { href: "/milestones", label: "Milestone Management", icon: MilestoneIcon },
   { href: "/plans", label: "Investment Plans", icon: Layers3 },
   { href: "/investments", label: "Investments", icon: ChartCandlestick },
   { href: "/deposits", label: "Deposits", icon: Wallet },
@@ -67,7 +69,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   const sidebar = (
-    <aside className="flex h-full flex-col bg-ink text-white">
+    <aside className="flex h-full min-h-0 flex-col bg-ink text-white">
       <div className="flex h-16 items-center gap-3 border-b border-white/10 px-4">
         <div className="grid size-10 place-items-center rounded-md bg-brand text-sm font-bold">MS</div>
         <div className="min-w-0">
@@ -75,7 +77,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           <p className="truncate text-xs text-white/55">Crypto Operations</p>
         </div>
       </div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -95,7 +97,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
-      <div className="border-t border-white/10 p-3">
+      <div className="shrink-0 border-t border-white/10 p-3">
         <div className="rounded-md bg-white/8 p-3">
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Activity size={16} className={realtime.connected ? "text-emerald-300" : "text-amber-300"} />
@@ -109,7 +111,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen lg:grid lg:grid-cols-[280px_1fr]">
-      <div className="hidden lg:block">{sidebar}</div>
+      <div className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start">{sidebar}</div>
 
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 lg:hidden">
