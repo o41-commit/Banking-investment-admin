@@ -290,6 +290,10 @@ export function DepositManagementPage() {
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Transaction hash</p>
                 <p className="mt-1 break-all font-mono text-xs text-slate-600">{row.txHash || "Not provided"}</p>
               </div>
+              <div className="border-t border-slate-100 pt-3">
+                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Deposit actions</p>
+                {renderActions(row)}
+              </div>
             </div>
           )}
         />
