@@ -183,6 +183,7 @@ export function DepositManagementPage() {
             >
               <CheckCircle2 size={16} />
             </Button>
+            {row.status === "approved" ? <Button variant="ghost" className="h-9 px-2" aria-label="Edit deposit amount" onClick={async () => { const entered = window.prompt("Enter corrected verified amount (BTC):", String(row.amount)); if (entered === null) return; const verifiedAmount = Number(entered); if (!Number.isFinite(verifiedAmount) || verifiedAmount <= 0) { setError("Enter a valid verified amount."); return; } try { await adminApi.updateDepositAmount(row.id, { amount: verifiedAmount }); loadDeposits(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to update deposit amount"); } }}><span className="text-xs font-bold">Edit amount</span></Button> : null}
             <Button
               variant="ghost"
               className="size-9 p-0 text-danger"
