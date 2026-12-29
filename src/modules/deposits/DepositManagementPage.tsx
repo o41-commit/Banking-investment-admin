@@ -137,7 +137,7 @@ export function DepositManagementPage() {
   async function setStatus(row: MoneyRequest, status: TransactionStatus) {
     setError(null);
     try {
-      if (status === "approved") await adminApi.approveDeposit(row.id);
+      if (status === "approved") { const entered = window.prompt("Enter the verified amount received (BTC):", String(row.amount || "")); if (entered === null) return; const verifiedAmount = Number(entered); if (!Number.isFinite(verifiedAmount) || verifiedAmount <= 0) throw new Error("Enter a valid verified amount."); await adminApi.approveDeposit(row.id, { amount: verifiedAmount, adminNotes: note || undefined }); }
       if (status === "rejected") await adminApi.rejectDeposit(row.id, note);
       setSelected(null);
       setNote("");
