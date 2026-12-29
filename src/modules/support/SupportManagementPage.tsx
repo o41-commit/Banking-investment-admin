@@ -292,18 +292,25 @@ export function SupportManagementPage() {
 
           <form
             onSubmit={handleSendMessage}
-            className="flex shrink-0 items-center gap-2 border-t border-line bg-white px-4 py-3"
+            className="flex shrink-0 items-end gap-2 border-t border-line bg-white px-4 py-3"
           >
-            <input
-              className="input h-10 min-w-0 flex-1 rounded-xl border-line bg-slate-50/70 px-3.5 text-sm transition focus:bg-white focus:ring-2 focus:ring-brand/20"
+            <textarea
+              rows={2}
+              className="input min-h-10 max-h-32 min-w-0 flex-1 resize-y rounded-xl border-line bg-slate-50/70 px-3.5 py-2 text-sm leading-6 transition focus:bg-white focus:ring-2 focus:ring-brand/20"
               value={message}
               onChange={(event) => {
                 setMessage(event.target.value);
                 setTyping(Boolean(event.target.value));
               }}
               onBlur={() => setTyping(false)}
+              onKeyDown={(event) => {
+                if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
               placeholder={
-                selected ? "Write a reply to user..." : "Select a chat first"
+                selected ? "Write a reply. Use a new line for paragraphs." : "Select a chat first"
               }
               disabled={!selected}
             />
