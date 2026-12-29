@@ -175,23 +175,9 @@ export function DepositManagementPage() {
         searchPlaceholder="Search deposits by user, hash, asset, status"
         rowActions={(row) => (
           <div className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              className="size-9 p-0"
-              aria-label="Approve deposit"
-              onClick={() => void setStatus(row, "approved")}
-            >
-              <CheckCircle2 size={16} />
-            </Button>
+{row.status === "pending" ? <Button variant="ghost" className="size-9 p-0" aria-label="Approve deposit" onClick={() => void setStatus(row, "approved")}><CheckCircle2 size={16} /></Button> : null}
             {row.status === "approved" ? <Button variant="ghost" className="h-9 px-2" aria-label="Edit deposit amount" onClick={async () => { const entered = window.prompt("Enter corrected verified amount (BTC):", String(row.amount)); if (entered === null) return; const verifiedAmount = Number(entered); if (!Number.isFinite(verifiedAmount) || verifiedAmount <= 0) { setError("Enter a valid verified amount."); return; } try { await adminApi.updateDepositAmount(row.id, { amount: verifiedAmount }); loadDeposits(); } catch (caught) { setError(caught instanceof Error ? caught.message : "Unable to update deposit amount"); } }}><span className="text-xs font-bold">Edit amount</span></Button> : null}
-            <Button
-              variant="ghost"
-              className="size-9 p-0 text-danger"
-              aria-label="Reject deposit"
-              onClick={() => setSelected(row)}
-            >
-              <XCircle size={16} />
-            </Button>
+{row.status === "pending" ? <Button variant="ghost" className="size-9 p-0 text-danger" aria-label="Reject deposit" onClick={() => setSelected(row)}><XCircle size={16} /></Button> : null}
           </div>
         )}
       />
