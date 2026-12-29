@@ -49,14 +49,14 @@ export function NotificationCenterPage() {
     setDelivery(null);
     setError(null);
     try {
-      await adminApi.broadcast({
+      const result = await adminApi.broadcast({
         audience: String(form.get("audience") ?? "all"),
         channels: channel === "all" ? ["in_app", "email"] : [channel],
         title: String(form.get("title") ?? ""),
         message: String(form.get("message") ?? ""),
         image
       });
-      setDelivery({ audience: String(form.get("audience") ?? "all"), delivered: 0 });
+      setDelivery({ audience: result.audience, delivered: result.delivered });
       setSent(true);
       formElement.reset();
       clearImage();
