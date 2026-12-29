@@ -172,43 +172,45 @@ export function DepositManagementPage() {
   }
 
   function renderActions(row: MoneyRequest) {
-    if (row.status === "pending") {
-      return (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="primary"
-            className="h-9 gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs hover:bg-emerald-700"
-            icon={<CheckCircle2 size={15} />}
-            onClick={() => openAction(row, "approve")}
-          >
-            Approve
-          </Button>
-          <Button
-            variant="danger"
-            className="h-9 gap-1.5 rounded-lg px-3 text-xs"
-            icon={<XCircle size={15} />}
-            onClick={() => openAction(row, "reject")}
-          >
-            Reject
-          </Button>
-        </div>
-      );
-    }
+    const isPending = row.status === "pending";
+    const isApproved = row.status === "approved";
+    const isRejected = row.status === "rejected";
+    const locked = !isPending && !isApproved;
 
-    if (row.status === "approved") {
-      return (
+    return (
+      <div className="flex min-w-[260px] flex-wrap items-center gap-2">
+        <Button
+          variant="primary"
+          className={`h-9 gap-1.5 rounded-lg px-3 text-xs ${isApproved ? "bg-emerald-700" : "bg-emerald-600 hover:bg-emerald-700"}`}
+          icon={<CheckCircle2 size={15} />}
+          disabled={!isPending}
+          title={isApproved ? "This deposit is already approved" : locked ? "This deposit cannot be approved in its current status" : "Verify and approve deposit"}
+          onClick={() => openAction(row, "approve")}
+        >
+          {isApproved ? "Approved" : "Approve"}
+        </Button>
+        <Button
+          variant="danger"
+          className="h-9 gap-1.5 rounded-lg px-3 text-xs"
+          icon={<XCircle size={15} />}
+          disabled={locked}
+          title={isApproved ? "Reject this approved deposit and reverse its wallet credit" : locked ? "This deposit has already been rejected" : "Reject deposit"}
+          onClick={() => openAction(row, "reject")}
+        >
+          Reject
+        </Button>
         <Button
           variant="secondary"
           className="h-9 gap-1.5 rounded-lg px-3 text-xs"
           icon={<Pencil size={14} />}
+          disabled={!isApproved}
+          title={isApproved ? "Edit the verified amount" : "Approve the deposit before editing its credited amount"}
           onClick={() => openAction(row, "edit")}
         >
           Edit amount
         </Button>
-      );
-    }
-
-    return <span className="text-xs text-slate-400">No actions available</span>;
+      </div>
+    );
   }
 
   return (
@@ -309,7 +311,7 @@ export function DepositManagementPage() {
                 {selected.txHash || "No transaction hash submitted"}
               </p>
               <p className="mt-2 text-xs text-slate-500">
-                {action === "edit" ? `Current recorded amount: ${selected.amount} ${selected.asset}` : "Confirm the transaction on the blockchain before taking action."}
+                {action === "edit" ? `Current recorded amount: ${selected.amount} ${selected.asset}` : action === "reject" && selected.status === "approved" ? `This deposit is already approved. Confirming rejection will remove ${selected.amount} ${selected.asset} from the user's available wallet balance.` : "Confirm the transaction on the blockchain before taking action."}
               </p>
             </div>
 
@@ -338,7 +340,7 @@ export function DepositManagementPage() {
 
             <label className="block">
               <span className="mb-2 block text-sm font-semibold text-ink">
-                {action === "reject" ? "Reason for rejection" : "Admin note (optional)"}
+                {action === "reject" ? "Reason for rejection (required)" : "Admin note (optional)"}
               </span>
               <textarea
                 className="input min-h-24 w-full resize-y py-3"
